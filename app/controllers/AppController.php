@@ -44,6 +44,14 @@ class AppController extends Controller {
         ]);
     }
 
+    public function advisor(): void {
+        $this->renderView('asesor/index', [
+            'pageTitle' => 'Asesoría inmobiliaria | INFONATEC',
+            'activePage' => 'asesor',
+            'showSplash' => false,
+        ]);
+    }
+
     public function publish(): void {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $this->redirect('vender');

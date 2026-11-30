@@ -81,7 +81,7 @@ if (!empty($currentUser['id'])) {
     </script>
 
     <!-- CSS Principal -->
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/styles.css?v=6.6">
+    <link rel="stylesheet" href="<?= BASE_URL ?>css/styles.css?v=6.7">
 </head>
 
 <body class="page-<?= htmlspecialchars($activePage ?? 'public', ENT_QUOTES, 'UTF-8') ?>">
@@ -143,7 +143,7 @@ if (!empty($currentUser['id'])) {
     <a href="<?= BASE_URL ?>explorar">Explorar</a>
     <a href="<?= BASE_URL ?>vender">Vender</a>
     <?php if ($safeUser): ?><a href="<?= BASE_URL ?>mis-propiedades">Mis propiedades</a><?php endif; ?>
-    <a href="<?= BASE_URL ?>#asesor">Asesor</a>
+    <a href="<?= BASE_URL ?>asesor">Asesor</a>
     <a href="<?= BASE_URL ?>#legal">Legal</a>
     <?php if (!empty($adminNavUser)): ?>
     <a href="<?= BASE_URL ?>admin">Administración</a>
@@ -177,7 +177,7 @@ if (!empty($currentUser['id'])) {
         <li><a href="<?= BASE_URL ?>explorar" class="<?= ($activePage ?? '') === 'explorar' ? 'nav-link-active' : '' ?>">Explorar</a></li>
         <li><a href="<?= BASE_URL ?>vender" class="<?= ($activePage ?? '') === 'vender' ? 'nav-link-active' : '' ?>">Vender</a></li>
         <?php if ($safeUser): ?><li><a href="<?= BASE_URL ?>mis-propiedades" class="<?= ($activePage ?? '') === 'mis-propiedades' ? 'nav-link-active' : '' ?>">Mis propiedades</a></li><?php endif; ?>
-        <li><a href="<?= BASE_URL ?>#asesor">Asesor</a></li>
+        <li><a href="<?= BASE_URL ?>asesor" class="<?= ($activePage ?? '') === 'asesor' ? 'nav-link-active' : '' ?>">Asesor</a></li>
         <li><a href="<?= BASE_URL ?>#legal">Legal</a></li>
         <?php if (!empty($adminNavUser)): ?>
         <li><a href="<?= BASE_URL ?>admin" class="<?= ($activePage ?? '') === 'admin' ? 'nav-link-active' : '' ?>">Administración</a></li>

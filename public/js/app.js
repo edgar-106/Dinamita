@@ -1112,22 +1112,11 @@ function showProperty(id) {
     renderPaymentGrid(property);
 
     // Botones multimedia
-    const btnVideo = document.getElementById('btnMediaVideo');
-    const videoSrc = property.video || (property.virtualTour && property.virtualTour.video) || null;
-    if (btnVideo) {
-        btnVideo.hidden = !videoSrc;
-    }
-
     const btnInteractivo = document.getElementById('btnMediaInteractivo');
     const hasTour = !!(property.virtualTour && property.virtualTour.url);
     if (btnInteractivo) {
         btnInteractivo.style.opacity = hasTour ? '1' : '0.55';
         btnInteractivo.title = hasTour ? 'Ver recorrido interactivo' : 'Recorrido interactivo no disponible para esta propiedad';
-    }
-
-    const btnStatic360 = document.getElementById('btnMediaStatic360');
-    if (btnStatic360) {
-        btnStatic360.hidden = !(hasTour && Array.isArray(property.virtualTour.staticViews) && property.virtualTour.staticViews.length > 0);
     }
 
     syncFavoriteUI();
@@ -1205,7 +1194,7 @@ function openMediaTour(type) {
     }
 
     if ((type === 'interactivo' || type === 'static360') && !(property.virtualTour && property.virtualTour.url)) {
-        showToast('Esta propiedad aún no cuenta con recorrido 360°.', 'info', 3800);
+        showToast('El propietario aún no ha publicado un recorrido interactivo para este inmueble.', 'info', 3800);
         return;
     }
 

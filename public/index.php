@@ -16,6 +16,7 @@ $router->get('/home', 'AppController@index');
 $router->get('/explorar', 'ExplorarController@index');
 $router->get('/vender', 'AppController@sell');
 $router->get('/legal', 'AppController@legal');
+$router->get('/asesor', 'AppController@advisor');
 $router->post('/vender/publicar', 'AppController@publish');
 $router->get('/mis-propiedades', 'PublicacionesController@index');
 $router->get('/mis-propiedades/{id}/recorrido', 'RecorridosController@editor');

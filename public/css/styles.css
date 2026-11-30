@@ -4024,6 +4024,7 @@ summary:focus-visible {
 .owner-price { font-size:22px; font-weight:700; }
 .owner-actions { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
 .owner-actions form { margin:0; }
+.advisor-page { padding-top:88px; min-height:70vh; }
 .owner-tour-link { display:flex; align-items:center; gap:13px; margin:20px 0; padding:16px; border:1px solid #e5d7bd; border-radius:12px; background:linear-gradient(115deg,#faf5e9,#fffdf8); color:#252525; text-decoration:none; transition:background .2s,border-color .2s,box-shadow .2s; min-height:80px; }
 .owner-tour-icon { display:grid; place-items:center; width:46px; height:46px; flex-shrink:0; border-radius:12px; background:#252525; color:#d7ba80; box-shadow:0 3px 8px #25252515; }
 .owner-tour-text { display:grid; gap:5px; min-width:0; }

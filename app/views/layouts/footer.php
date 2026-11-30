@@ -25,13 +25,13 @@
             <h4 class="footer-title">EXPLORAR</h4>
             <p><a href="<?= BASE_URL ?>explorar">Explorar catálogo</a></p>
             <p><a href="<?= BASE_URL ?>vender">Vender propiedad</a></p>
-            <p><a href="<?= BASE_URL ?>#asesor">Asesoría</a></p>
+            <p><a href="<?= BASE_URL ?>asesor">Asesoría</a></p>
         </div>
 
         <div>
             <h4 class="footer-title">AYUDA</h4>
             <p><a href="<?= BASE_URL ?>#legal">Preguntas frecuentes</a></p>
-            <p><a href="<?= BASE_URL ?>#asesor">Contacto directo</a></p>
+            <p><a href="<?= BASE_URL ?>asesor">Contacto directo</a></p>
             <p><button type="button" onclick="toggleChat()" style="background:none;border:none;padding:0;color:#657083;font:inherit;font-size:13px;line-height:2;cursor:pointer;text-align:left;">Soporte en chat</button></p>
         </div>
 
@@ -371,14 +371,8 @@
             <button type="button" id="btnMediaFotos" class="btn-media-option" onclick="openMediaTour('fotos')">
                 📷 Fotos (<span id="btnMediaFotosCount">1</span>)
             </button>
-            <button type="button" id="btnMediaVideo" class="btn-media-option" onclick="openMediaTour('video')">
-                🎥 Video recorrido
-            </button>
             <button type="button" id="btnMediaInteractivo" class="btn-media-option btn-media-option-tour" onclick="openMediaTour('interactivo')">
                 🕹️ Recorrido interactivo
-            </button>
-            <button type="button" id="btnMediaStatic360" class="btn-media-option" onclick="openMediaTour('static360')" hidden>
-                🖼️ Galería estática 360°
             </button>
         </div>
 
@@ -550,7 +544,7 @@
 </script>
 
 <!-- JavaScript Principal -->
-<script src="<?= BASE_URL ?>js/app.js?v=6.5"></script>
+<script src="<?= BASE_URL ?>js/app.js?v=6.6"></script>
 
 </body>
 </html>
