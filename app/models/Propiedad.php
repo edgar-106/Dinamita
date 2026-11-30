@@ -174,6 +174,20 @@ class Propiedad extends Model {
     /**
      * Obtiene todas las imágenes de `imagen_propiedad` agrupadas por id_propiedad.
      */
+    private function isPanoramicPhoto(string $url): bool {
+        $path = rawurldecode((string) parse_url($url, PHP_URL_PATH));
+        if (str_contains($path, 'tour/panoramas/') || str_contains($path, '/recorridos/imagen/')) return true;
+        $base = (string) parse_url(BASE_URL, PHP_URL_PATH);
+        if ($base !== '' && str_starts_with($path, $base)) $path = substr($path, strlen($base));
+        // Inspeccionar únicamente archivos locales, nunca descargar URLs externas.
+        if (preg_match('~^https?://~i', $url) && !str_starts_with($url, BASE_URL)) return false;
+        $root = realpath(__DIR__ . '/../../public');
+        $file = realpath($root . '/' . ltrim($path, '/'));
+        if (!$file || !str_starts_with($file, $root . DIRECTORY_SEPARATOR)) return false;
+        $size = @getimagesize($file);
+        return $size && min($size[0], $size[1]) > 0 && max($size[0], $size[1]) / min($size[0], $size[1]) >= 2.5;
+    }
+
     private function fetchAllGalleries(): array {
         if ($this->db === null) {
             return [];
@@ -186,6 +200,7 @@ class Propiedad extends Model {
              ORDER BY id_propiedad ASC, orden_visualizacion ASC, id_imagen ASC"
         );
         foreach ($stmt->fetchAll() as $img) {
+            if ($this->isPanoramicPhoto($img['url_imagen'])) continue;
             $propId = (int) $img['id_propiedad'];
             $caption = trim((string) ($img['descripcion'] ?? ''));
             $grouped[$propId][] = [
@@ -203,15 +218,17 @@ class Propiedad extends Model {
     private function normalizeMockProperty(array $item): array {
         $gallery = [];
         foreach ($item['gallery'] ?? [] as $g) {
+            if ($this->isPanoramicPhoto($g['url'] ?? '')) continue;
             $gallery[] = [
                 'url'     => self::resolveAssetUrl($g['url'] ?? ''),
                 'alt'     => $g['alt'] ?? $item['title'],
                 'caption' => $g['caption'] ?? '',
             ];
         }
+        $item['photoCount'] = count($gallery);
         if (empty($gallery)) {
             $gallery[] = [
-                'url'     => self::resolveAssetUrl($item['image'] ?? ''),
+                'url'     => self::resolveAssetUrl('img/property-fallback.svg'),
                 'alt'     => $item['title'],
                 'caption' => $item['title'],
             ];
@@ -263,6 +280,7 @@ class Propiedad extends Model {
             'Ubicación: ' . $property['location'],
         ]));
 
+        $photoCount = count($gallery);
         if (empty($gallery)) {
             $gallery = [[
                 'url'     => BASE_URL . 'img/property-fallback.svg',
@@ -318,6 +336,7 @@ class Propiedad extends Model {
             'video'             => $videoPath,
             'image'             => $gallery[0]['url'],
             'gallery'           => $gallery,
+            'photoCount'        => $photoCount,
             'stats'             => $stats,
             'details'           => $details,
             'operation_details' => array_values(array_filter([
@@ -773,6 +792,12 @@ class Propiedad extends Model {
             if (!isset(self::ALLOWED_MIME_EXTENSIONS[$mime]) || @getimagesize($tmp) === false) {
                 if ($finfo) finfo_close($finfo);
                 return ['valid' => false, 'message' => 'Formato no permitido en "' . basename((string) $origName) . '". Usa solo JPG, PNG o WEBP.'];
+            }
+
+            $dimensions = getimagesize($tmp);
+            if (max($dimensions[0], $dimensions[1]) / max(1, min($dimensions[0], $dimensions[1])) >= 2.5) {
+                if ($finfo) finfo_close($finfo);
+                return ['valid' => false, 'message' => 'Carga las fotos panorámicas en Diseñar recorrido. Para la galería Fotos utiliza fotografías normales.'];
             }
 
             $collected[] = [

@@ -949,7 +949,10 @@ function renderPropertyGallery(property) {
     if (nextBtn) nextBtn.hidden = !hasMultiple;
 
     const fotosCount = document.getElementById('btnMediaFotosCount');
-    if (fotosCount) fotosCount.textContent = String(gallery.length);
+    const photoCount = property.photoCount ?? gallery.length;
+    if (fotosCount) fotosCount.textContent = String(photoCount);
+    const fotosButton = document.getElementById('btnMediaFotos');
+    if (fotosButton) fotosButton.hidden = photoCount === 0;
 
     const thumbsContainer = document.getElementById('galleryThumbnails');
     if (thumbsContainer) {
@@ -1115,7 +1118,8 @@ function showProperty(id) {
     const btnInteractivo = document.getElementById('btnMediaInteractivo');
     const hasTour = !!(property.virtualTour && property.virtualTour.url);
     if (btnInteractivo) {
-        btnInteractivo.style.opacity = hasTour ? '1' : '0.55';
+        btnInteractivo.hidden = !hasTour;
+        btnInteractivo.style.opacity = '1';
         btnInteractivo.title = hasTour ? 'Ver recorrido interactivo' : 'Recorrido interactivo no disponible para esta propiedad';
     }
 

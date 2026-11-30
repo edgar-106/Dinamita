@@ -544,7 +544,7 @@
 </script>
 
 <!-- JavaScript Principal -->
-<script src="<?= BASE_URL ?>js/app.js?v=6.6"></script>
+<script src="<?= BASE_URL ?>js/app.js?v=6.7"></script>
 
 </body>
 </html>
