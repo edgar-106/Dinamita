@@ -91,9 +91,11 @@ class Notificacion extends Model {
             return false;
         }
         try {
+            $owned = $this->db->prepare('SELECT 1 FROM notificacion WHERE id_notificacion = ? AND id_usuario = ?');
+            $owned->execute([$id, $userId]);
+            if (!$owned->fetchColumn()) return false;
             $stmt = $this->db->prepare('UPDATE notificacion SET leida = 1 WHERE id_notificacion = ? AND id_usuario = ?');
-            $stmt->execute([$id, $userId]);
-            return (bool) $stmt->rowCount();
+            return $stmt->execute([$id, $userId]);
         } catch (Exception $e) {
             error_log('Error marcando notificación como leída: ' . $e->getMessage());
             return false;
@@ -109,8 +111,7 @@ class Notificacion extends Model {
         }
         try {
             $stmt = $this->db->prepare('UPDATE notificacion SET leida = 1 WHERE id_usuario = ? AND leida = 0');
-            $stmt->execute([$userId]);
-            return (bool) $stmt->rowCount();
+            return $stmt->execute([$userId]);
         } catch (Exception $e) {
             error_log('Error marcando notificaciones como leídas: ' . $e->getMessage());
             return false;

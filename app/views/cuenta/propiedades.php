@@ -50,11 +50,13 @@
             <?php else: ?>
                 <div class="owner-grid">
                 <?php foreach ($favorites as $listing): ?>
-                    <article class="owner-card">
+                    <article class="owner-card" id="favorito-<?= (int)$listing['id_propiedad'] ?>">
                         <img src="<?= $esc(Propiedad::resolveAssetUrl($listing['imagen'])) ?>" alt="<?= $esc($listing['titulo']) ?>" loading="lazy">
-                        <div class="owner-card-body"><p class="owner-eyebrow"><?= $esc($listing['estado']) ?> · <?= $esc($listing['operacion']) ?></p>
+                        <div class="owner-card-body"><p class="owner-eyebrow"><?= $esc($listing['fecha_retiro'] !== null ? 'RETIRADA' : $listing['estado']) ?> · <?= $esc($listing['operacion']) ?></p>
                             <h2><?= $esc($listing['titulo']) ?></h2><p><?= $esc($listing['ubicacion']) ?></p><p class="owner-price">$<?= number_format((float) $listing['precio'], 2) ?> MXN<?= $listing['operacion'] === 'RENTA' ? ' / mes' : '' ?></p>
-                            <div class="owner-actions"><a class="btn-primary" href="<?= BASE_URL ?>explorar">Ver en el catálogo</a></div>
+                            <?php if($listing['fecha_retiro'] === null && $listing['estado'] === 'DISPONIBLE'): ?>
+                            <div class="owner-actions"><a class="btn-primary" href="<?= BASE_URL ?>explorar?prop=<?= (int)$listing['id_propiedad'] ?>">Ver propiedad</a></div>
+                            <?php else: ?><p>Esta propiedad ya no está disponible en el catálogo. Se conserva en tus favoritos como referencia.</p><?php endif; ?>
                         </div>
                     </article>
                 <?php endforeach; ?>

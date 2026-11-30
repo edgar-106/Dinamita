@@ -121,70 +121,35 @@ class VideoProcessor {
      * @return array{ok:bool, timed_out:bool, exit_code:int, stdout:string, stderr:string}
      */
     public static function runProcess(array $command, int $timeoutSeconds = 15): array {
-        $descriptors = [
-            0 => ['pipe', 'r'],
-            1 => ['pipe', 'w'],
-            2 => ['pipe', 'w'],
-        ];
-        $options = DIRECTORY_SEPARATOR === '\\' ? ['bypass_shell' => true] : [];
-        $process = @proc_open($command, $descriptors, $pipes, null, null, $options);
-
-        if (!is_resource($process)) {
-            return [
-                'ok'        => false,
-                'timed_out' => false,
-                'exit_code' => -1,
-                'stdout'    => '',
-                'stderr'    => 'No se pudo iniciar el proceso externo.',
-            ];
+        // En Windows las tuberías de proc_open no son realmente no bloqueantes.
+        // Archivos separados evitan un bloqueo al llenarse stderr de FFmpeg.
+        $out = tempnam(sys_get_temp_dir(), 'inf_out_');
+        $err = tempnam(sys_get_temp_dir(), 'inf_err_');
+        if ($out === false || $err === false) {
+            if ($out) @unlink($out);
+            if ($err) @unlink($err);
+            throw new RuntimeException('No se pudo preparar el proceso de video.',503);
         }
-
-        fclose($pipes[0]);
-        stream_set_blocking($pipes[1], false);
-        stream_set_blocking($pipes[2], false);
-
-        $stdout = '';
-        $stderr = '';
-        $start = microtime(true);
-        $timedOut = false;
-
-        while (true) {
-            $status = proc_get_status($process);
-            $outChunk = stream_get_contents($pipes[1]);
-            $errChunk = stream_get_contents($pipes[2]);
-            if (is_string($outChunk)) {
-                $stdout .= $outChunk;
-            }
-            if (is_string($errChunk)) {
-                $stderr .= $errChunk;
-            }
-
-            if (empty($status['running'])) {
-                break;
-            }
-
-            if ((microtime(true) - $start) >= $timeoutSeconds) {
-                $timedOut = true;
-                @proc_terminate($process, 9);
-                break;
-            }
-
-            usleep(25000);
-        }
-
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-        $exitCode = proc_close($process);
-
-        return [
-            'ok'        => !$timedOut && $exitCode === 0,
-            'timed_out' => $timedOut,
-            'exit_code' => $exitCode,
-            'stdout'    => $stdout,
-            'stderr'    => $stderr,
-        ];
+        try {
+            $descriptors = [0=>['pipe','r'],1=>['file',$out,'w'],2=>['file',$err,'w']];
+            $options = DIRECTORY_SEPARATOR === '\\' ? ['bypass_shell'=>true] : [];
+            $process = @proc_open($command,$descriptors,$pipes,null,null,$options);
+            if (!is_resource($process)) return ['ok'=>false,'timed_out'=>false,'exit_code'=>-1,'stdout'=>'','stderr'=>'No se pudo iniciar el proceso.'];
+            fclose($pipes[0]);
+            $start=microtime(true); $timedOut=false; $exit=-1;
+            do {
+                $status=proc_get_status($process);
+                if (!$status['running']) { $exit=(int)$status['exitcode']; break; }
+                if (microtime(true)-$start >= $timeoutSeconds) { $timedOut=true; @proc_terminate($process,9); break; }
+                usleep(25000);
+            } while(true);
+            $closed=proc_close($process);
+            if($exit<0) $exit=$closed;
+            return ['ok'=>!$timedOut&&$exit===0,'timed_out'=>$timedOut,'exit_code'=>$exit,
+                'stdout'=>(string)file_get_contents($out,false,null,0,1048576),
+                'stderr'=>(string)file_get_contents($err,false,null,0,1048576)];
+        } finally { @unlink($out); @unlink($err); }
     }
-
     /**
      * Verifica firma binaria mínima del contenedor de video para rechazar archivos falsificados.
      */

@@ -550,7 +550,7 @@
 </script>
 
 <!-- JavaScript Principal -->
-<script src="<?= BASE_URL ?>js/app.js?v=6.4"></script>
+<script src="<?= BASE_URL ?>js/app.js?v=6.5"></script>
 
 </body>
 </html>

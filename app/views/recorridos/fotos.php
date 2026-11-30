@@ -1,7 +1,7 @@
 <?php $esc=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8'); $isPreview=!$editor && (($_GET['preview']??'')==='1'); ?>
 <?php if(!$editor): ?>
 <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= $esc($pageTitle) ?></title>
-<link rel="stylesheet" href="<?= BASE_URL ?>css/styles.css?v=6.5">
+<link rel="stylesheet" href="<?= BASE_URL ?>css/styles.css?v=6.6">
 <script>window.APP_BASE_URL=<?= json_encode(BASE_URL,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>;</script>
 </head><body class="photo-tour-standalone">
 <?php endif; ?>
@@ -150,6 +150,6 @@
 </main>
 <script id="ptBoot" type="application/json"><?= json_encode(['editor'=>$editor,'preview'=>$isPreview,'propertyId'=>$propertyId,'data'=>$tourData],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE) ?></script>
 <script src="<?= BASE_URL ?>tour/lib/pannellum.js" defer></script>
-<script src="<?= BASE_URL ?>js/recorridos-fotos.js?v=4" defer></script>
+<script src="<?= BASE_URL ?>js/recorridos-fotos.js?v=5" defer></script>
 <?php if($editor): ?><script src="<?= BASE_URL ?>js/recorrido-video.js?v=2" defer></script><?php endif; ?>
 <?php if(!$editor): ?></body></html><?php endif; ?>

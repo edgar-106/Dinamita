@@ -291,6 +291,7 @@ class RecorridoVideo extends Model {
             if (is_file($path)) {
                 @unlink($path);
             }
+            foreach(glob($this->videosDir.'/clip_'.$videoId.'_*')?:[] as $clip) @unlink($clip);
         }
     }
 
@@ -496,6 +497,15 @@ class RecorridoVideo extends Model {
             throw new RuntimeException('Video de la escena no disponible.', 404);
         }
 
+        // Un límite en JavaScript no protege los bytes del resto de la grabación.
+        // Las rutas de escena entregan un MP4 recortado cuando hay un intervalo.
+        $start=$matchedScene['inicio_segundos']??null;
+        $end=$matchedScene['fin_segundos']??null;
+        if ($start !== null || $end !== null) {
+            $path=$this->fragmentFile($path,$videoId,(float)($start??0),$end!==null?(float)$end:null);
+            $row['mime_type']='video/mp4';
+        }
+
         return [
             'path'      => $path,
             'mime_type' => (string) $row['mime_type'],
@@ -518,6 +528,33 @@ class RecorridoVideo extends Model {
             'fecha_subida'      => (string) $row['fecha_subida'],
             'stream_url'        => BASE_URL . 'api/mis-propiedades/' . $propertyId . '/recorrido-video/videos/' . $id . '/stream',
         ];
+    }
+
+    private function fragmentFile(string $source,int $videoId,float $start,?float $end): string {
+        $ffmpeg=VideoProcessor::resolveBinary('FFMPEG_PATH','ffmpeg');
+        if (!$ffmpeg) throw new RuntimeException('La reproducción segura de fragmentos requiere configurar FFmpeg en el servidor.',503);
+        $key=hash('sha256',$source.'|'.filesize($source).'|'.filemtime($source).'|'.$start.'|'.$end);
+        $dest=$this->videosDir.'/clip_'.$videoId.'_'.$key.'.mp4';
+        if (is_file($dest) && filesize($dest)>0) return $dest;
+        if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
+        $lock=fopen($dest.'.lock','c');
+        if (!$lock) throw new RuntimeException('No se pudo preparar el fragmento.',503);
+        try {
+            flock($lock,LOCK_EX);
+            clearstatcache(true,$dest);
+            if (is_file($dest) && filesize($dest)>0) return $dest;
+            $tmp=$dest.'.'.bin2hex(random_bytes(5)).'.mp4';
+            $command=[$ffmpeg,'-nostdin','-y','-threads','2','-ss',sprintf('%.3F',$start),'-i',$source];
+            if($end!==null) array_push($command,'-t',sprintf('%.3F',$end-$start));
+            array_push($command,'-map','0:v:0','-map','0:a?','-vf',"scale='min(1280,iw)':-2",'-c:v','libx264','-threads','2','-preset','veryfast','-crf','24','-c:a','aac','-movflags','+faststart',$tmp);
+            $result=VideoProcessor::runProcess($command,30);
+            if(!$result['ok']||!is_file($tmp)||filesize($tmp)===0) {
+                @unlink($tmp);
+                throw new RuntimeException('No se pudo preparar el fragmento. Reduce su duración e inténtalo de nuevo.',503);
+            }
+            if(!rename($tmp,$dest)) { @unlink($tmp); throw new RuntimeException('No se pudo guardar el fragmento.',503); }
+            return $dest;
+        } finally { flock($lock,LOCK_UN); fclose($lock); }
     }
 
     private function validateFragmentRange($rawStart, $rawEnd): array {

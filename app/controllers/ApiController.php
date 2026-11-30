@@ -311,10 +311,17 @@ class ApiController extends AIController {
         }
 
         $notificacionId = (int) ($input['id_notificacion'] ?? 0);
+        if (isset($input['id_notificacion']) && $notificacionId <= 0) {
+            $this->json(['success'=>false,'message'=>'Notificación inválida.'],400);
+        }
         if ($notificacionId > 0) {
-            (new Notificacion())->markRead((int) $user['id'], $notificacionId);
+            if (!(new Notificacion())->markRead((int) $user['id'], $notificacionId)) {
+                $this->json(['success'=>false,'message'=>'Notificación no disponible.'],404);
+            }
         } else {
-            (new Notificacion())->markAllRead((int) $user['id']);
+            if (!(new Notificacion())->markAllRead((int) $user['id'])) {
+                $this->json(['success'=>false,'message'=>'No fue posible marcar las notificaciones.'],503);
+            }
         }
 
         $this->json(['success' => true]);

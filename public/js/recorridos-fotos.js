@@ -61,12 +61,14 @@
 
         const targetUrl = sceneVideoUrl(s);
         const key = String(s.id) + ':' + String(s.video_id) + ':' + targetUrl;
-        const startSec = (s.inicio_segundos !== null && s.inicio_segundos !== undefined && s.inicio_segundos !== '')
+        const sourceStart = (s.inicio_segundos !== null && s.inicio_segundos !== undefined && s.inicio_segundos !== '')
             ? Math.max(0, Number(s.inicio_segundos))
             : 0;
-        const endSec = (s.fin_segundos !== null && s.fin_segundos !== undefined && s.fin_segundos !== '')
+        const sourceEnd = (s.fin_segundos !== null && s.fin_segundos !== undefined && s.fin_segundos !== '')
             ? Number(s.fin_segundos)
             : null;
+        const startSec = editor ? sourceStart : 0;
+        const endSec = editor ? sourceEnd : (sourceEnd !== null ? sourceEnd-sourceStart : null);
 
         videoFragmentEnd = (endSec !== null && Number.isFinite(endSec) && endSec > startSec) ? endSec : null;
         box.hidden = false;

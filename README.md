@@ -282,3 +282,8 @@ El comando genera una contraseña nueva y la muestra solo en la consola local, p
 Desde **Mis propiedades → Diseña tu recorrido** (o al finalizar la publicación en `/vender`) se pueden cargar fotografías, panorámicas horizontales o videos privados (`.mp4`, `.mov`, `.webm`) para extraer escenas planas, definir fragmentos y conectarlos en el mismo editor y visor interactivo.
 
 Para bases existentes aplicar en orden `database/migrations/20261126_recorridos_fotos.sql` y `database/migrations/20261126_recorridos_video.sql`. La documentación completa del contrato unificado, seguridad y configuración opcional de FFmpeg está en [docs/recorridos-fotos-integracion.md](docs/recorridos-fotos-integracion.md), [docs/CONTRATO_RECORRIDOS.md](docs/CONTRATO_RECORRIDOS.md) y [docs/INSTALACION_VIDEO_FFMPEG.md](docs/INSTALACION_VIDEO_FFMPEG.md).
+# Actualización integrada: notificaciones y video
+
+Para actualizar una base que ya tiene los recorridos por fotos, ejecutar `database/migrations/20261126_notificaciones.sql` y `database/migrations/20261126_recorridos_video.sql`. Ambas migraciones conservan los datos existentes. El SQL completo y el esquema actualizado incluyen las dos tablas para instalaciones nuevas; no es necesario reemplazar una base existente.
+
+Los videos se administran desde el mismo editor de recorridos. La extracción puede usar el navegador o FFmpeg. La reproducción pública de un intervalo requiere FFmpeg: el servidor genera un MP4 con solo esos segundos y conserva privado el original. Configurar `FFMPEG_PATH` en `.env`, siguiendo `docs/INSTALACION_VIDEO_FFMPEG.md`. La instalación local ya está configurada; no se distribuyen ejecutables ni credenciales en Git.

@@ -81,7 +81,7 @@ if (!empty($currentUser['id'])) {
     </script>
 
     <!-- CSS Principal -->
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/styles.css?v=6.5">
+    <link rel="stylesheet" href="<?= BASE_URL ?>css/styles.css?v=6.6">
 </head>
 
 <body class="page-<?= htmlspecialchars($activePage ?? 'public', ENT_QUOTES, 'UTF-8') ?>">
@@ -211,7 +211,7 @@ if (!empty($currentUser['id'])) {
                         <?php else: ?>
                             <?php foreach ($notifications as $notification): ?>
                             <li class="nav-notification-item <?= empty($notification['leida']) ? 'is-unread' : 'is-read' ?>" data-notification-id="<?= (int) ($notification['id_notificacion'] ?? 0) ?>">
-                                <a class="nav-notification-link" href="<?= BASE_URL ?>explorar" onclick="handleMoreInfo(<?= (int) ($notification['id_propiedad'] ?? 0) ?>); return false;">
+                                <a class="nav-notification-link" href="<?= BASE_URL ?>mis-propiedades?tab=favoritos#favorito-<?= (int) ($notification['id_propiedad'] ?? 0) ?>">
                                     <span class="nav-notification-message"><?= htmlspecialchars((string) ($notification['mensaje'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
                                     <span class="nav-notification-time"><?= htmlspecialchars((string) date('d/m/Y H:i', strtotime((string) ($notification['fecha_creacion'] ?? 'now'))), ENT_QUOTES, 'UTF-8') ?></span>
                                 </a>

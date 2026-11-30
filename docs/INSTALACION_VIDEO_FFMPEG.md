@@ -78,3 +78,10 @@ Get-Content database\migrations\20261126_recorridos_fotos.sql -Raw | C:\xampp\my
 # 3. Tabla de videos privados conectada al recorrido compartido:
 Get-Content database\migrations\20261126_recorridos_video.sql -Raw | C:\xampp\mysql\bin\mysql.exe -u root --default-character-set=utf8mb4
 ```
+## Fragmentos públicos y configuración local
+
+La ruta pública de una escena con intervalo entrega un archivo MP4 recortado y almacenado en la carpeta privada, con tiempo de reproducción desde cero. El control del reproductor ya no es la única barrera para limitar el contenido. El original solo se entrega desde las rutas privadas del propietario. Si no se selecciona intervalo, publicar la escena de video permite reproducirlo completo.
+
+Para fragmentos públicos es necesario configurar `FFMPEG_PATH`; sin FFmpeg se devuelve un error 503 en lugar de exponer el original. La captura de fotogramas desde el navegador continúa funcionando sin FFmpeg. La primera solicitud prepara el fragmento (límite 30 segundos de proceso); las siguientes reutilizan el archivo después de comprobar que la escena continúa publicada. El proceso usa dos hilos y archivos separados de salida para evitar bloqueos de tuberías en Windows. Al eliminar un video sin uso se eliminan también sus fragmentos derivados.
+
+En esta instalación se configuró la distribución de FFmpeg incluida en `imageio-ffmpeg`, instalada desde PyPI en `C:/xampp/ffmpeg-runtime`; la ruta concreta está en el `.env` local y no se sube a Git. FFprobe es opcional y no quedó instalado. En otro equipo se puede usar una distribución de FFmpeg siguiendo las instrucciones de este documento.

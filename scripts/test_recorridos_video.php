@@ -14,8 +14,8 @@ require_once dirname(__DIR__) . '/app/config/config.php';
 require_once dirname(__DIR__) . '/app/config/Database.php';
 
 $ROOT = dirname(__DIR__);
-$BASE_URL = 'http://localhost/Bienes%20raices/public/';
-$PROJECT_ROOT_URL = 'http://localhost/Bienes%20raices/';
+$BASE_URL = rtrim(env('TEST_BASE_URL', 'http://localhost/infonatec/public/'), '/') . '/';
+$PROJECT_ROOT_URL = preg_replace('#public/$#', '', $BASE_URL);
 
 class HttpClient {
     public string $cookieFile;
@@ -108,6 +108,11 @@ $createdUserIds = [];
 $createdPropId = 0;
 $trackedVideoFiles = [];
 $trackedArchiveFiles = [];
+require_once $ROOT . '/app/core/VideoProcessor.php';
+$processCheck=VideoProcessor::runProcess([PHP_BINARY,'-r','fwrite(STDERR,str_repeat("x",131072)); echo "ok";'],5);
+check('Proceso con stderr grande no se bloquea en Windows', $processCheck['ok'] && $processCheck['stdout']==='ok' && strlen($processCheck['stderr'])===131072);
+$timeoutCheck=VideoProcessor::runProcess([PHP_BINARY,'-r','sleep(3);'],1);
+check('El límite de tiempo del procesador se cumple', $timeoutCheck['timed_out']);
 
 try {
     $guest = new HttpClient();
@@ -457,6 +462,15 @@ try {
     check('Visitante carga imagen extraída de escena de video (200)', $guest->request('GET', $BASE_URL . "recorridos/imagen/{$videoSceneId}")['status'] === 200);
     $visFrag = $guest->request('GET', $BASE_URL . "api/recorridos/{$createdPropId}/escenas/{$videoSceneId}/video", null, ['Range: bytes=0-2047']);
     check('Visitante reproduce fragmento de escena de video por Range 206 (2048 bytes)', $visFrag['status'] === 206 && strlen($visFrag['body']) === 2048);
+    $fullFragment=$guest->request('GET',$BASE_URL . "api/recorridos/{$createdPropId}/escenas/{$videoSceneId}/video");
+    check('El fragmento público no entrega el video original', $fullFragment['status']===200 && hash('sha256',$fullFragment['body'])!==hash_file('sha256',$realVideo));
+    $clipCheck=tempnam(sys_get_temp_dir(),'clip_check_');
+    $tempFilesToClean[]=$clipCheck; file_put_contents($clipCheck,$fullFragment['body']);
+    $ffmpegCheck=VideoProcessor::resolveBinary('FFMPEG_PATH','ffmpeg');
+    $infoCheck=VideoProcessor::runProcess([$ffmpegCheck,'-hide_banner','-i',$clipCheck],5);
+    $durationCheck=null;
+    if(preg_match('/Duration:\s+(\d+):(\d+):([\d.]+)/',$infoCheck['stderr'],$m)) $durationCheck=(int)$m[1]*3600+(int)$m[2]*60+(float)$m[3];
+    check('El archivo público contiene solo los 3 segundos seleccionados', $durationCheck!==null && abs($durationCheck-3)<0.25);
 
     // 10. Integridad: no eliminar video en uso + aislamiento Cuenta B + relogin
     $delInUse = $ownerA->request('POST', $BASE_URL . "api/mis-propiedades/{$createdPropId}/recorrido-video/videos/{$videoId}/eliminar", json_encode([]), ['Content-Type: application/json', 'Accept: application/json']);

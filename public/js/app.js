@@ -288,9 +288,14 @@ document.addEventListener('DOMContentLoaded', function () {
             tabButtons.forEach(function (other) {
                 const isActive = other.getAttribute('data-owner-tab') === tabId;
                 other.classList.toggle('is-active', isActive);
+                other.setAttribute('aria-selected',String(isActive));
             });
         });
     });
+    if (new URLSearchParams(location.search).get('tab') === 'favoritos') {
+        document.querySelector('[data-owner-tab="favoritos"]')?.click();
+        if (location.hash.startsWith('#favorito-')) document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'center'});
+    }
 });
 
 /* =========================================================
@@ -2105,9 +2110,11 @@ function initNotifications() {
     const user = window.INFONATEC_USER || {};
     if (!user.id) return;
 
-    let open = false;
+    let open = false, unreadCount = 0;
 
     function updateBadge(unread) {
+        unreadCount = unread;
+        if (clearBtn) clearBtn.disabled = unread <= 0;
         if (!badge) return;
         if (unread > 0) {
             badge.textContent = String(unread);
@@ -2148,12 +2155,11 @@ function initNotifications() {
             const a = document.createElement('a');
             a.className = 'nav-notification-link';
             a.setAttribute('href', getApiUrl('explorar'));
-            a.onclick = function (event) {
+            a.onclick = async function (event) {
                 event.preventDefault();
-                markNotificationRead(n.id, a);
-                if (n.id_propiedad) {
-                    handleMoreInfo(n.id_propiedad);
-                }
+                await markNotificationRead(n.id, a);
+                setOpen(false);
+                await openNotificationProperty(n.id_propiedad);
             };
 
             const msg = document.createElement('span');
@@ -2171,14 +2177,13 @@ function initNotifications() {
 
     async function markNotificationRead(id, el) {
         if (!el) return;
-        el.closest('.nav-notification-item')?.classList.remove('is-unread');
-        el.closest('.nav-notification-item')?.classList.add('is-read');
         try {
-            await fetch(getApiUrl('api/notificaciones/leer'), {
+            const response = await fetch(getApiUrl('api/notificaciones/leer'), {
                 method: 'POST',
                 headers: apiHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify({ id_notificacion: id })
             });
+            if (response.ok) await refreshNotifications();
         } catch (e) {
             // Ignorar fallos de red al marcar leída.
         }
@@ -2204,7 +2209,7 @@ function initNotifications() {
         panel.classList.toggle('is-open', open);
         panel.hidden = !open;
         bellBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (clearBtn) clearBtn.disabled = !open;
+        if (clearBtn) clearBtn.disabled = unreadCount <= 0;
     }
 
     bellBtn.addEventListener('click', function (event) {
@@ -2238,6 +2243,22 @@ function initNotifications() {
     window.setInterval(refreshNotifications, 45000);
 }
 
+async function openNotificationProperty(id) {
+    if (Number(id) > 0) {
+        try {
+            const response = await fetch(getApiUrl('api/propiedades/' + Number(id)));
+            if (response.ok) {
+                const property = await response.json();
+                propertiesById[Number(id)] = property;
+                handleMoreInfo(Number(id));
+                return;
+            }
+            if (response.status !== 404) { showToast('No fue posible consultar la propiedad. Inténtalo de nuevo.','error'); return; }
+        } catch (_) { showToast('No fue posible consultar la propiedad. Revisa tu conexión.','error'); return; }
+    }
+    location.href = getApiUrl('mis-propiedades') + '?tab=favoritos' + (Number(id)>0?'#favorito-'+Number(id):'');
+}
+
 /* =========================================================
    INICIALIZACIÓN PRINCIPAL AL CARGAR DOM
 ========================================================= */
@@ -2260,6 +2281,8 @@ document.addEventListener('DOMContentLoaded', function () {
     loadInitialFavorites();
     initCatalogFilters();
     initNotifications();
+    const propertyParam = new URLSearchParams(location.search).get('prop');
+    if (propertyParam && document.body.classList.contains('page-explorar')) openNotificationProperty(propertyParam);
 
     // Si la URL incluye ?categoria= en Home, redirigir al catálogo completo filtrado
     const urlParams = new URLSearchParams(window.location.search);
