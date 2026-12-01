@@ -7,94 +7,12 @@
     let graph = boot.data.graph, version = boot.data.version, selected = graph.escena_inicial_id;
     let dirty = false, busy = false;
     let panorama = null, panoramaUrl = null, sceneGeneration = 0, flatView = false;
-    let videoFragmentEnd = null, loadedVideoKey = null;
 
     const status = (message, error = false) => { el('ptStatus').textContent = message; el('ptStatus').classList.toggle('error', error); };
     const current = () => graph.escenas.find(s => s.id === selected);
     const button = (text, action) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.addEventListener('click', action); return b; };
     const changed = () => { dirty = true; status('Tienes cambios sin guardar.'); };
     const base = window.APP_BASE_URL.replace(/\/$/, '') + '/';
-
-    function fmtSec(sec) {
-        const s = Math.max(0, Number(sec || 0));
-        const m = Math.floor(s / 60);
-        const r = (s % 60).toFixed(1).padStart(4, '0');
-        return m + ':' + r;
-    }
-
-    function fragmentLabel(s) {
-        if (!s || !s.video_id) return '';
-        const hasStart = s.inicio_segundos !== null && s.inicio_segundos !== undefined && s.inicio_segundos !== '';
-        const hasEnd = s.fin_segundos !== null && s.fin_segundos !== undefined && s.fin_segundos !== '';
-        if (hasStart && hasEnd) return 'Fragmento: ' + fmtSec(s.inicio_segundos) + ' – ' + fmtSec(s.fin_segundos);
-        if (hasStart) return 'Desde: ' + fmtSec(s.inicio_segundos);
-        return 'Video del espacio';
-    }
-
-    function stopSceneVideo() {
-        const player = el('ptSceneVideoPlayer');
-        const box = el('ptSceneVideoBox');
-        videoFragmentEnd = null;
-        loadedVideoKey = null;
-        if (player) {
-            try { player.pause(); } catch (_) {}
-            if (player.getAttribute('src')) {
-                player.removeAttribute('src');
-                player.load();
-            }
-        }
-        if (box) box.hidden = true;
-    }
-
-    function sceneVideoUrl(s) {
-        if (!s || !s.video_id) return '';
-        if (editor) {
-            return base + 'api/mis-propiedades/' + boot.propertyId + '/recorrido-video/videos/' + encodeURIComponent(s.video_id) + '/stream';
-        }
-        return base + 'api/recorridos/' + boot.propertyId + '/escenas/' + encodeURIComponent(s.id) + '/video' + (isPreview ? '?preview=1' : '');
-    }
-
-    function playSceneVideo(s, restart = false) {
-        const player = el('ptSceneVideoPlayer');
-        const box = el('ptSceneVideoBox');
-        if (!player || !box || !s || !s.video_id) return;
-
-        const targetUrl = sceneVideoUrl(s);
-        const key = String(s.id) + ':' + String(s.video_id) + ':' + targetUrl;
-        const sourceStart = (s.inicio_segundos !== null && s.inicio_segundos !== undefined && s.inicio_segundos !== '')
-            ? Math.max(0, Number(s.inicio_segundos))
-            : 0;
-        const sourceEnd = (s.fin_segundos !== null && s.fin_segundos !== undefined && s.fin_segundos !== '')
-            ? Number(s.fin_segundos)
-            : null;
-        const startSec = editor ? sourceStart : 0;
-        const endSec = editor ? sourceEnd : (sourceEnd !== null ? sourceEnd-sourceStart : null);
-
-        videoFragmentEnd = (endSec !== null && Number.isFinite(endSec) && endSec > startSec) ? endSec : null;
-        box.hidden = false;
-
-        const seekAndPlay = () => {
-            try {
-                const dur = Number.isFinite(player.duration) ? player.duration : startSec;
-                player.currentTime = Math.min(startSec, dur);
-            } catch (_) {}
-            player.play().catch(() => {});
-        };
-
-        if (loadedVideoKey !== key || restart) {
-            if (loadedVideoKey !== key) {
-                loadedVideoKey = key;
-                player.onloadedmetadata = () => {
-                    player.onloadedmetadata = null;
-                    seekAndPlay();
-                };
-                player.src = targetUrl;
-                player.load();
-                return;
-            }
-        }
-        seekAndPlay();
-    }
 
     async function request(route, options = {}) {
         const response = await fetch(base + route, { ...options, headers: { 'X-CSRF-Token': window.CSRF_TOKEN, ...(options.headers || {}) } });
@@ -107,14 +25,12 @@
     function lock(value) {
         busy = value;
         if (editor) {
-            for (const id of ['ptSave', 'ptPublish', 'ptHide', 'ptCleanup', 'ptUpload', 'ptOpenVideoStudio']) {
+            for (const id of ['ptSave', 'ptPublish', 'ptHide', 'ptCleanup', 'ptUpload']) {
                 if (el(id)) el(id).disabled = value;
             }
             el('ptSceneForm').querySelectorAll('input,select,button').forEach(n => { n.disabled = value; });
             el('ptLinkForm').querySelectorAll('input,select,button').forEach(n => { n.disabled = value; });
-            if (!value && current() && current().video_id && el('ptType')) {
-                el('ptType').disabled = true;
-            }
+
         }
     }
 
@@ -125,7 +41,7 @@
             const li = document.createElement('li');
             const b = button(s.nombre + (s.id === graph.escena_inicial_id ? ' · Inicio' : ''), () => select(s.id));
             const name = document.createElement('span'); name.textContent = s.nombre;
-            const kindLabel = s.video_id ? 'Video' : (s.tipo_visual === 'panorama' ? 'Panorámica' : 'Fotografía');
+            const kindLabel = s.tipo_visual === 'panorama' ? 'Panorámica' : 'Fotografía';
             const meta = document.createElement('small'); meta.textContent = String(index + 1).padStart(2, '0') + (s.id === graph.escena_inicial_id ? ' · Inicio · ' + kindLabel : ' · ' + kindLabel);
             const text = document.createElement('span'); text.className = 'pt-scene-text'; text.append(name, meta);
             const thumbnail = document.createElement('img'); thumbnail.src = s.imagen_url; thumbnail.alt = ''; thumbnail.loading = 'lazy';
@@ -225,26 +141,17 @@
 
     function render() {
         disposePanorama();
-        stopSceneVideo();
         sceneList();
         const s = current();
         el('ptImage').hidden = !s; el('ptEmpty').hidden = !!s;
         el('ptTitle').textContent = s ? s.nombre : (editor ? 'Agrega tu primer espacio' : 'No hay escenas guardadas');
         el('ptStartLabel').textContent = s && s.id === graph.escena_inicial_id ? 'Escena inicial' : '';
         el('ptPoints').replaceChildren(); el('ptLinks').replaceChildren();
-        el('ptInstructions').textContent = s ? (s.tipo_visual === 'panorama' ? (Number(s.angulo_horizontal || 180) === 360 ? 'Arrastra para mirar alrededor. Usa + y − para acercarte. Cobertura declarada: 360°.' : 'Arrastra para mirar alrededor y usa + y − para acercarte. La vista respeta los extremos de la foto.') : (s.video_id ? 'Explora los puntos interactivos o reproduce el fragmento de video asociado a este espacio.' : 'Selecciona un punto para visitar otro espacio.')) : 'Selecciona una fotografía para comenzar.';
+        el('ptInstructions').textContent = s ? (s.tipo_visual === 'panorama' ? (Number(s.angulo_horizontal || 180) === 360 ? 'Arrastra para mirar alrededor. Usa + y − para acercarte. Cobertura declarada: 360°.' : 'Arrastra para mirar alrededor y usa + y − para acercarte. La vista respeta los extremos de la foto.') : 'Selecciona un punto para visitar otro espacio.') : 'Selecciona una fotografía para comenzar.';
         const immersive = s && s.tipo_visual === 'panorama' && !flatView;
         el('ptViewport').hidden = !!immersive; el('ptPanorama').hidden = !immersive;
         el('ptFlatView').hidden = !s || s.tipo_visual !== 'panorama';
         el('ptFlatView').textContent = flatView ? 'Abrir visor interactivo' : 'Ver fotografía completa';
-
-        const videoBar = el('ptSceneVideoBar');
-        const videoRangeEl = el('ptSceneVideoRange');
-        if (videoBar && videoRangeEl) {
-            const hasVideo = Boolean(s && s.video_id);
-            videoBar.hidden = !hasVideo;
-            videoRangeEl.textContent = hasVideo ? fragmentLabel(s) : '';
-        }
 
         if (editor) {
             el('ptSceneForm').hidden = !s; el('ptLinkForm').hidden = !s || graph.escenas.length < 2;
@@ -258,11 +165,7 @@
             el('ptType').disabled = Boolean(s.video_id);
             el('ptCoverageLabel').hidden = s.tipo_visual !== 'panorama';
             el('ptCoverage').value = String(s.angulo_horizontal || 180);
-            if (el('ptVideoMeta')) {
-                el('ptVideoMeta').hidden = !s.video_id;
-                el('ptVideoStart').value = (s.inicio_segundos !== null && s.inicio_segundos !== undefined) ? String(s.inicio_segundos) : '';
-                el('ptVideoEnd').value = (s.fin_segundos !== null && s.fin_segundos !== undefined) ? String(s.fin_segundos) : '';
-            }
+
             el('ptDestination').replaceChildren();
             graph.escenas.filter(other => other.id !== selected).forEach(other => {
                 const option = document.createElement('option'); option.value = other.id; option.textContent = other.nombre; el('ptDestination').append(option);
@@ -283,23 +186,6 @@
         if (!el('ptLinks').children.length) { const li = document.createElement('li'); li.textContent = 'No hay conexiones desde este espacio. Puedes usar la lista de espacios.'; el('ptLinks').append(li); }
         if (immersive) openPanorama(s);
     }
-
-    el('ptPlaySceneVideo')?.addEventListener('click', () => {
-        const s = current();
-        if (s && s.video_id) playSceneVideo(s, false);
-    });
-    el('ptReplaySceneVideo')?.addEventListener('click', () => {
-        const s = current();
-        if (s && s.video_id) playSceneVideo(s, true);
-    });
-    el('ptCloseSceneVideo')?.addEventListener('click', stopSceneVideo);
-    el('ptSceneVideoPlayer')?.addEventListener('timeupdate', () => {
-        const player = el('ptSceneVideoPlayer');
-        if (player && videoFragmentEnd !== null && !player.paused && player.currentTime >= videoFragmentEnd) {
-            player.pause();
-            videoFragmentEnd = null;
-        }
-    });
 
     el('ptFlatView').addEventListener('click', () => { flatView = !flatView; render(); });
     let pointerStart = null;
@@ -333,7 +219,7 @@
             const s = current();
             if (s.video_id) {
                 el('ptType').value = 'imagen';
-                status('Las escenas extraídas de un video convencional usan imagen plana.', true);
+                status('Este espacio utiliza una fotografía normal.', true);
                 return;
             }
             if (el('ptType').value === 'panorama' && s.ancho / s.alto < 1.5) { el('ptType').value = s.tipo_visual; status('Para una panorámica horizontal usa una foto al menos 1.5 veces más ancha que alta.', true); return; }
@@ -343,17 +229,6 @@
         el('ptCoverage').addEventListener('change', () => {
             if (busy || !current()) return;
             current().angulo_horizontal = Number(el('ptCoverage').value); changed(); render();
-        });
-
-        ['ptVideoStart', 'ptVideoEnd'].forEach((id, idx) => {
-            el(id)?.addEventListener('input', () => {
-                if (busy || !current() || !current().video_id) return;
-                const raw = el(id).value.trim();
-                const field = idx === 0 ? 'inicio_segundos' : 'fin_segundos';
-                current()[field] = raw === '' ? null : (Number.isFinite(Number(raw)) ? Number(raw) : raw);
-                if (el('ptSceneVideoRange')) el('ptSceneVideoRange').textContent = fragmentLabel(current());
-                changed();
-            });
         });
 
         el('ptSceneForm').addEventListener('submit', e => e.preventDefault());

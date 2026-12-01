@@ -475,7 +475,7 @@
                 <div id="photoPreviewGrid" class="photo-preview-grid" aria-live="polite"></div>
 
                 <p style="background:#f8fafc;border:1px solid #cbd5e1;color:#334155;padding:12px 14px;border-radius:10px;font-size:13px;margin-top:16px;">
-                    <strong>¿Quieres agregar un recorrido interactivo con fotos, panorámicas o video?</strong> Al publicar el anuncio podrás diseñarlo al instante.
+                    <strong>¿Quieres agregar un recorrido interactivo con fotos normales o panorámicas?</strong> Al publicar el anuncio podrás diseñarlo al instante.
                 </p>
 
                 <div class="form-actions">
@@ -528,7 +528,7 @@
                         Ya se encuentra disponible en el catálogo público de INFONATEC junto con sus fotografías.
                     </p>
                     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-                        <a id="publishTourLink" href="<?= BASE_URL ?>mis-propiedades" class="btn-huge" style="text-decoration:none;background:#c9a86a;color:#111827;display:none;">Diseñar recorrido (fotos o video)</a>
+                        <a id="publishTourLink" href="<?= BASE_URL ?>mis-propiedades" class="btn-huge" style="text-decoration:none;background:#c9a86a;color:#111827;display:none;">Diseñar recorrido (fotografías)</a>
                         <a href="<?= BASE_URL ?>explorar" class="btn-huge" style="text-decoration:none;background:#c9a86a;color:#111827;">Ver en Explorar</a>
                         <a href="<?= BASE_URL ?>mis-propiedades" class="btn-huge" style="text-decoration:none;background:#172033;color:white;">Mis propiedades</a>
                         <a href="<?= BASE_URL ?>" class="btn-huge" style="text-decoration:none;background:#172033;color:white;">Volver al Inicio</a>

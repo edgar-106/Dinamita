@@ -31,16 +31,9 @@ $router->post('/mis-propiedades/{id}/retirar', 'PublicacionesController@withdraw
 $router->get('/tour', 'AppController@tour');
 $router->get('/tour/industrial', 'AppController@tourIndustrial');
 
-// --- Rutas de Recorridos por Video (integrado al editor/visor compartido) ---
+// Compatibilidad de enlaces antiguos al editor de fotografías.
 $router->get('/mis-propiedades/{id}/recorrido-video', 'RecorridoVideoController@redirectToEditor');
 $router->get('/recorrido/{id}', 'RecorridoVideoController@redirectToViewer');
-$router->get('/api/recorridos/procesador/estado', 'RecorridoVideoController@status');
-$router->get('/api/mis-propiedades/{id}/recorrido-video/videos', 'RecorridoVideoController@listVideos');
-$router->post('/api/mis-propiedades/{id}/recorrido-video/videos', 'RecorridoVideoController@uploadVideo');
-$router->get('/api/mis-propiedades/{id}/recorrido-video/videos/{videoId}/stream', 'RecorridoVideoController@streamOwnerVideo');
-$router->post('/api/mis-propiedades/{id}/recorrido-video/videos/{videoId}/eliminar', 'RecorridoVideoController@deleteVideo');
-$router->post('/api/mis-propiedades/{id}/recorrido-video/escenas', 'RecorridoVideoController@extractScene');
-$router->get('/api/recorridos/{id}/escenas/{escenaId}/video', 'RecorridoVideoController@streamSceneVideo');
 
 // --- Rutas de API y Datos ---
 $router->get('/api/propiedades', 'ApiController@properties');

@@ -30,7 +30,7 @@
                             <?php if (!$withdrawn && $listing['estado'] === 'DISPONIBLE'): ?>
                             <a class="owner-tour-link" href="<?= BASE_URL ?>mis-propiedades/<?= (int) $listing['id_propiedad'] ?>/recorrido" aria-label="Crear o editar recorrido de <?= $esc($listing['titulo']) ?>">
                                 <span class="owner-tour-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="8" cy="8" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></svg></span>
-                                <span class="owner-tour-text"><strong>Diseña tu recorrido</strong><span>Crea o edita los espacios con fotos o video</span></span>
+                                <span class="owner-tour-text"><strong>Diseña tu recorrido</strong><span>Crea o edita los espacios con fotografías</span></span>
                                 <span class="owner-tour-arrow" aria-hidden="true">↗</span>
                             </a>
                             <div class="owner-actions"><a class="btn-primary" href="<?= BASE_URL ?>mis-propiedades/<?= (int) $listing['id_propiedad'] ?>/editar">Editar</a>
