@@ -113,6 +113,13 @@ $tourTitle = !empty($selectedProperty['title']) ? $selectedProperty['title'] : '
             color: var(--white);
         }
 
+        .tour-brand-divider {
+            width: 1px;
+            height: 26px;
+            background: var(--border-glass);
+            flex: 0 0 auto;
+        }
+
         .tour-zone-indicator {
             font-size: 12px;
             color: var(--text-muted);
@@ -252,15 +259,14 @@ $tourTitle = !empty($selectedProperty['title']) ? $selectedProperty['title'] : '
         .tour-footer {
             position: absolute;
             bottom: 18px;
-            left: 50%;
-            transform: translateX(-50%);
+            left: 16px;
+            right: 16px;
             z-index: 20;
             display: flex;
             flex-direction: column;
             align-items: center;
             gap: 8px;
             pointer-events: none;
-            max-width: 96vw;
         }
 
         .tour-helper-pill {
@@ -287,7 +293,7 @@ $tourTitle = !empty($selectedProperty['title']) ? $selectedProperty['title'] : '
             flex-wrap: wrap;
             gap: 6px;
             box-shadow: 0 15px 35px rgba(0, 0, 0, 0.65);
-            max-width: calc(100vw - 24px);
+            max-width: 100%;
         }
 
         .zones-bar::-webkit-scrollbar {
@@ -714,20 +720,196 @@ $tourTitle = !empty($selectedProperty['title']) ? $selectedProperty['title'] : '
             font-size: 14px;
         }
 
-        @media (max-width: 640px) {
+        @media (max-width: 1180px), (max-height: 680px) {
+            .tour-header {
+                top: 10px;
+                left: 10px;
+                right: 10px;
+                gap: 8px;
+                flex-wrap: nowrap;
+                align-items: center;
+            }
+            .tour-brand-container {
+                flex: 1 1 auto;
+                min-width: 0;
+                flex-wrap: nowrap;
+                gap: 6px;
+            }
+            .tour-brand {
+                height: 34px;
+                padding: 4px 12px;
+                gap: 8px;
+                border-radius: 20px;
+                min-width: 0;
+                max-width: 100%;
+                box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+            }
+            .tour-brand > div:first-child {
+                min-width: 0;
+                overflow: hidden;
+            }
+            .tour-brand-badge {
+                display: none;
+            }
+            .tour-brand-title {
+                font-size: 13px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .tour-brand-divider {
+                height: 16px;
+            }
+            .tour-zone-indicator {
+                font-size: 11px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                min-width: 0;
+            }
+            .property-switcher {
+                display: none;
+            }
+            .tour-actions {
+                flex: 0 0 auto;
+                flex-wrap: nowrap;
+                gap: 5px;
+            }
+            .tour-btn {
+                height: 34px;
+                padding: 0 10px;
+                border-radius: 17px;
+                font-size: 12px;
+                gap: 5px;
+            }
+            .tour-btn-icon-only {
+                width: 34px;
+                height: 34px;
+                padding: 0;
+                border-radius: 50%;
+            }
+            #btnStaticMode {
+                width: 34px;
+                padding: 0;
+                border-radius: 50%;
+            }
+            #btnStaticMode span {
+                display: none;
+            }
             .tour-accessible-controls {
                 right: 10px;
-                bottom: 120px;
+                top: 50%;
+                bottom: auto;
+                transform: translateY(-50%);
+                gap: 6px;
+            }
+            .ctrl-card {
+                padding: 5px;
+                border-radius: 12px;
+            }
+            .ctrl-dpad {
+                grid-template-columns: repeat(3, 28px);
+                grid-template-rows: repeat(3, 28px);
+                gap: 3px;
+            }
+            .ctrl-btn {
+                min-width: 28px;
+                min-height: 28px;
+                font-size: 13px;
+                border-radius: 6px;
+            }
+            .ctrl-zoom-row {
+                gap: 4px;
+            }
+            .ctrl-zoom-row .ctrl-btn {
+                width: 34px;
+                height: 28px;
+                font-size: 15px;
             }
             .minimap-card {
-                top: auto;
-                bottom: 130px;
+                top: 52px;
                 left: 10px;
                 right: auto;
-                width: 185px;
+                width: 190px;
+                padding: 9px;
+                border-radius: 12px;
+            }
+            .minimap-svg {
+                height: 118px;
+            }
+            .tour-footer {
+                bottom: 10px;
+                left: 56px;
+                right: 56px;
+                gap: 0;
+            }
+            .tour-helper-pill {
+                display: none;
+            }
+            .zones-bar {
+                flex-wrap: nowrap;
+                justify-content: flex-start;
+                overflow-x: auto;
+                scrollbar-width: none;
+                -webkit-overflow-scrolling: touch;
+                padding: 4px 6px;
+                gap: 4px;
+                border-radius: 20px;
+                max-width: 100%;
+            }
+            .zone-tab {
+                padding: 5px 10px;
+                font-size: 11.5px;
+                gap: 5px;
+                flex: 0 0 auto;
+                border-radius: 16px;
+            }
+            .scene-step-btn {
+                width: 28px;
+                height: 28px;
+                font-size: 14px;
+            }
+            .pnlm-compass {
+                right: 8px !important;
+                bottom: 8px !important;
+                transform: scale(0.8);
+                transform-origin: bottom right;
+            }
+            .info-modal {
+                padding: 20px;
+                max-height: 92vh;
+                overflow-y: auto;
             }
             .static-stage {
-                height: 220px;
+                height: 210px;
+            }
+        }
+
+        @media (max-width: 720px), (max-height: 390px) {
+            .tour-brand-divider,
+            .tour-zone-indicator {
+                display: none;
+            }
+            #btnFichaTecnica {
+                width: 34px;
+                padding: 0;
+                border-radius: 50%;
+            }
+            #btnFichaTecnica span {
+                display: none;
+            }
+            .tour-footer {
+                left: 10px;
+                right: 56px;
+            }
+        }
+
+        @media (max-width: 560px), (max-height: 360px) {
+            .ctrl-card-dpad {
+                display: none;
+            }
+            .static-stage {
+                height: 170px;
             }
         }
     </style>
@@ -745,7 +927,7 @@ $tourTitle = !empty($selectedProperty['title']) ? $selectedProperty['title'] : '
                     <div class="tour-brand-badge">Tour Industrial 360°</div>
                     <div class="tour-brand-title"><?= htmlspecialchars($tourTitle, ENT_QUOTES, 'UTF-8') ?></div>
                 </div>
-                <div style="width:1px;height:26px;background:var(--border-glass);"></div>
+                <div class="tour-brand-divider" aria-hidden="true"></div>
                 <div class="tour-zone-indicator">
                     <span>📍 <b id="currentZoneName">Vista Aérea Master Plan</b></span>
                 </div>
@@ -786,7 +968,7 @@ $tourTitle = !empty($selectedProperty['title']) ? $selectedProperty['title'] : '
 
     <!-- Controles alternativos accesibles -->
     <div class="tour-accessible-controls" role="group" aria-label="Controles alternativos de navegación y zoom 360">
-        <div class="ctrl-card">
+        <div class="ctrl-card ctrl-card-dpad">
             <div class="ctrl-dpad">
                 <span></span>
                 <button type="button" class="ctrl-btn" onclick="panView(15, 0)" aria-label="Mirar hacia arriba" title="Mirar arriba (↑)">↑</button>
@@ -1246,7 +1428,11 @@ $tourTitle = !empty($selectedProperty['title']) ? $selectedProperty['title'] : '
             const zoneNameEl = document.getElementById('currentZoneName');
             if (zoneNameEl) zoneNameEl.textContent = scene.title;
             document.querySelectorAll('.zone-tab').forEach(function (tab) {
-                tab.classList.toggle('active', tab.getAttribute('data-scene') === sceneId);
+                const isActive = tab.getAttribute('data-scene') === sceneId;
+                tab.classList.toggle('active', isActive);
+                if (isActive && typeof tab.scrollIntoView === 'function') {
+                    tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                }
             });
             const pinMap = {
                 aerea: 'mapPinAerea',

@@ -113,6 +113,13 @@ $preApproved = !empty($tourPreApproved);
             color: var(--white);
         }
 
+        .tour-brand-divider {
+            width: 1px;
+            height: 26px;
+            background: var(--border-glass);
+            flex: 0 0 auto;
+        }
+
         .tour-room-indicator {
             font-size: 12px;
             color: #cbd5e1;
@@ -248,15 +255,14 @@ $preApproved = !empty($tourPreApproved);
         .tour-footer {
             position: absolute;
             bottom: 18px;
-            left: 50%;
-            transform: translateX(-50%);
+            left: 16px;
+            right: 16px;
             z-index: 15;
             display: flex;
             flex-direction: column;
             align-items: center;
             gap: 8px;
             pointer-events: none;
-            max-width: 95vw;
         }
 
         .tour-helper-pill {
@@ -286,7 +292,7 @@ $preApproved = !empty($tourPreApproved);
             flex-wrap: wrap;
             gap: 6px;
             box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
-            max-width: calc(100vw - 24px);
+            max-width: 100%;
         }
 
         .rooms-bar::-webkit-scrollbar {
@@ -661,13 +667,156 @@ $preApproved = !empty($tourPreApproved);
             opacity: 1;
         }
 
-        @media (max-width: 640px) {
+        @media (max-width: 1180px), (max-height: 680px) {
+            .tour-header {
+                top: 10px;
+                left: 10px;
+                right: 10px;
+                gap: 8px;
+                flex-wrap: nowrap;
+                align-items: center;
+            }
+            .tour-brand-wrap {
+                flex: 1 1 auto;
+                min-width: 0;
+                flex-wrap: nowrap;
+                gap: 6px;
+            }
+            .tour-brand {
+                height: 34px;
+                padding: 4px 12px;
+                gap: 8px;
+                border-radius: 20px;
+                min-width: 0;
+                max-width: 100%;
+                box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+            }
+            .tour-brand > div:first-child {
+                min-width: 0;
+                overflow: hidden;
+            }
+            .tour-brand-badge {
+                display: none;
+            }
+            .tour-brand-title {
+                font-size: 13px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .tour-brand-divider {
+                height: 16px;
+            }
+            .tour-room-indicator {
+                font-size: 11px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                min-width: 0;
+            }
+            .tour-switcher {
+                display: none;
+            }
+            .tour-actions {
+                flex: 0 0 auto;
+                flex-wrap: nowrap;
+                gap: 5px;
+            }
+            .tour-btn {
+                min-width: 34px;
+                width: 34px;
+                height: 34px;
+                padding: 0;
+                border-radius: 50%;
+                font-size: 12px;
+            }
+            #btnStaticMode span {
+                display: none;
+            }
             .tour-accessible-controls {
                 right: 10px;
-                bottom: 120px;
+                top: 50%;
+                bottom: auto;
+                transform: translateY(-50%);
+                gap: 6px;
+            }
+            .ctrl-card {
+                padding: 5px;
+                border-radius: 12px;
+            }
+            .ctrl-dpad {
+                grid-template-columns: repeat(3, 28px);
+                grid-template-rows: repeat(3, 28px);
+                gap: 3px;
+            }
+            .ctrl-btn {
+                min-width: 28px;
+                min-height: 28px;
+                font-size: 13px;
+                border-radius: 6px;
+            }
+            .ctrl-zoom-row {
+                gap: 4px;
+            }
+            .ctrl-zoom-row .ctrl-btn {
+                width: 34px;
+                height: 28px;
+                font-size: 15px;
+            }
+            .tour-footer {
+                bottom: 10px;
+                left: 10px;
+                right: 10px;
+                gap: 0;
+            }
+            .tour-helper-pill {
+                display: none;
+            }
+            .rooms-bar {
+                flex-wrap: nowrap;
+                justify-content: flex-start;
+                overflow-x: auto;
+                scrollbar-width: none;
+                -webkit-overflow-scrolling: touch;
+                padding: 4px 6px;
+                gap: 4px;
+                border-radius: 20px;
+                max-width: 100%;
+            }
+            .room-tab {
+                padding: 5px 10px;
+                font-size: 11.5px;
+                gap: 5px;
+                flex: 0 0 auto;
+            }
+            .scene-step-btn {
+                width: 28px;
+                height: 28px;
+                font-size: 14px;
+            }
+            .overlay-card {
+                padding: 20px;
+                max-height: 92vh;
+                overflow-y: auto;
             }
             .static-stage {
-                height: 230px;
+                height: 210px;
+            }
+        }
+
+        @media (max-width: 720px), (max-height: 390px) {
+            .tour-brand-divider,
+            .tour-room-indicator {
+                display: none;
+            }
+        }
+
+        @media (max-width: 560px), (max-height: 360px) {
+            .ctrl-card-dpad {
+                display: none;
+            }
+            .static-stage {
+                height: 170px;
             }
         }
     </style>
@@ -685,7 +834,7 @@ $preApproved = !empty($tourPreApproved);
                     <div class="tour-brand-badge">Tour Virtual 360°</div>
                     <div class="tour-brand-title">Residencia Las Cumbres</div>
                 </div>
-                <div style="width:1px;height:26px;background:var(--border-glass);"></div>
+                <div class="tour-brand-divider" aria-hidden="true"></div>
                 <div class="tour-room-indicator">
                     <span>📍 <b id="currentRoomName">Sala Principal</b></span>
                 </div>
@@ -720,7 +869,7 @@ $preApproved = !empty($tourPreApproved);
 
     <!-- Controles alternativos accesibles (Flechas + Zoom + Centrar) -->
     <div class="tour-accessible-controls" role="group" aria-label="Controles alternativos de navegación y zoom 360">
-        <div class="ctrl-card">
+        <div class="ctrl-card ctrl-card-dpad">
             <div class="ctrl-dpad">
                 <span></span>
                 <button type="button" class="ctrl-btn" onclick="panView(15, 0)" aria-label="Mirar hacia arriba" title="Mirar arriba (↑)">↑</button>
@@ -1040,7 +1189,11 @@ $preApproved = !empty($tourPreApproved);
             const roomNameEl = document.getElementById('currentRoomName');
             if (roomNameEl) roomNameEl.textContent = scene.title;
             document.querySelectorAll('.room-tab').forEach(function (tab) {
-                tab.classList.toggle('active', tab.getAttribute('data-scene') === sceneId);
+                const isActive = tab.getAttribute('data-scene') === sceneId;
+                tab.classList.toggle('active', isActive);
+                if (isActive && typeof tab.scrollIntoView === 'function') {
+                    tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                }
             });
         }
 
