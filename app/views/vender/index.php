@@ -475,7 +475,7 @@
                 <div id="photoPreviewGrid" class="photo-preview-grid" aria-live="polite"></div>
 
                 <p style="background:#f8fafc;border:1px solid #cbd5e1;color:#334155;padding:12px 14px;border-radius:10px;font-size:13px;margin-top:16px;">
-                    <strong>¿Quieres agregar un recorrido interactivo con fotos normales o panorámicas?</strong> Al publicar el anuncio podrás diseñarlo al instante.
+                    <strong>¿Quieres agregar un recorrido interactivo con panorámicas o fotografías de 360°?</strong> Al publicar el anuncio podrás diseñarlo al instante.
                 </p>
 
                 <div class="form-actions">

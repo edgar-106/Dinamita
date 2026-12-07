@@ -58,6 +58,14 @@ class RecorridoFoto extends Model {
             $exif=@exif_read_data($file['tmp_name'],'IFD0');
             if (in_array((int)($exif['Orientation']??1),[5,6,7,8],true)) [$size[0],$size[1]]=[$size[1],$size[0]];
         }
+        // El visor interactivo trabaja con imágenes equirectangulares o panorámicas
+        // horizontales. Aceptar una foto convencional aquí produciría una escena que
+        // parece navegable, pero sin el contenido visual necesario para recorrerla.
+        // Esta comprobación se hace en el servidor para que no pueda omitirse desde
+        // otro navegador ni mediante una petición directa al endpoint.
+        if ($size[0] / $size[1] < 1.8) {
+            throw new RuntimeException('El recorrido solo admite fotografías panorámicas horizontales o de 360°. Usa una imagen al menos 1.8 veces más ancha que alta.',400);
+        }
         $folder = dirname(__DIR__,2).'/storage/recorridos';
         if (!is_dir($folder) && !mkdir($folder,0755,true) && !is_dir($folder)) throw new RuntimeException('No se pudo guardar la imagen.',503);
         $name = bin2hex(random_bytes(20)).'.'.$ext;
@@ -73,8 +81,10 @@ class RecorridoFoto extends Model {
             $this->db()->prepare('INSERT INTO recorrido_archivo (id_recorrido,ruta,mime,ancho,alto) VALUES (?,?,?,?,?)')->execute([$tour,$name,$mime,$size[0],$size[1]]);
             $id = (int)$this->db()->lastInsertId();
             $this->db()->commit();
-            return ['id'=>$id,'nombre'=>'Nuevo espacio','tipo_visual'=>$size[0]/$size[1]>=2.5?'panorama':'imagen','imagen_url'=>BASE_URL.'recorridos/imagen/'.$id,
-                'ancho'=>$size[0],'alto'=>$size[1]];
+            // Toda carga nueva es panorámica; la cobertura se ajusta explícitamente
+            // en el editor entre 180°, 270° y 360° antes de continuar con otra foto.
+            return ['id'=>$id,'nombre'=>'Panorámica nueva','tipo_visual'=>'panorama','imagen_url'=>BASE_URL.'recorridos/imagen/'.$id,
+                'ancho'=>$size[0],'alto'=>$size[1],'angulo_horizontal'=>360];
         } catch (Throwable $e) {
             if ($this->db()->inTransaction()) $this->db()->rollBack();
             if ($moved) @unlink($folder.'/'.$name);
