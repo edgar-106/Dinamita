@@ -62,4 +62,13 @@ class RecorridosController extends Controller {
             $this->json(['success'=>true,'deleted'=>$deleted]);
         } catch(Throwable $e) { $this->failure($e); }
     }
+
+    public function redirectToEditor(string $id): void {
+        $this->redirect('mis-propiedades/' . (int) $id . '/recorrido');
+    }
+
+    public function redirectToViewer(string $id): void {
+        $suffix = (($_GET['preview'] ?? '') === '1') ? '?preview=1' : '';
+        $this->redirect('recorridos/' . (int) $id . $suffix);
+    }
 }

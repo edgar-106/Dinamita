@@ -31,9 +31,9 @@ $router->post('/mis-propiedades/{id}/retirar', 'PublicacionesController@withdraw
 $router->get('/tour', 'AppController@tour');
 $router->get('/tour/industrial', 'AppController@tourIndustrial');
 
-// Compatibilidad de enlaces antiguos al editor de fotografías.
-$router->get('/mis-propiedades/{id}/recorrido-video', 'RecorridoVideoController@redirectToEditor');
-$router->get('/recorrido/{id}', 'RecorridoVideoController@redirectToViewer');
+// Compatibilidad de enlaces antiguos al editor y visor de fotografías.
+$router->get('/mis-propiedades/{id}/recorrido-video', 'RecorridosController@redirectToEditor');
+$router->get('/recorrido/{id}', 'RecorridosController@redirectToViewer');
 
 // --- Rutas de API y Datos ---
 $router->get('/api/propiedades', 'ApiController@properties');

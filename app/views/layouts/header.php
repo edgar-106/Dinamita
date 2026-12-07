@@ -25,28 +25,9 @@ if (!empty($currentUser['id'])) {
         error_log('Error consultando notificaciones en el header: ' . $e->getMessage());
     }
 
-    $adminEmail = defined('ADMIN_EMAIL') ? ADMIN_EMAIL : '';
-    if ($adminEmail === '' || strtolower((string) ($currentUser['email'] ?? '')) === $adminEmail) {
-        $adminDbConn = Database::getConnection();
-        if ($adminDbConn !== null) {
-            try {
-                $adminStmt = $adminDbConn->prepare(
-                    "SELECT r.nombre AS rol
-                     FROM usuario_rol ur
-                     INNER JOIN rol r ON r.id_rol = ur.id_rol
-                     INNER JOIN usuario u ON u.id_usuario = ur.id_usuario
-                     WHERE ur.id_usuario = ? AND u.activo = 1 AND r.nombre = 'ADMIN'
-                     LIMIT 1"
-                );
-                $adminStmt->execute([(int) $currentUser['id']]);
-                if ($adminStmt->fetch()) {
-                    $adminNavUser = $safeUser;
-                    $safeUser['is_admin'] = true;
-                }
-            } catch (Exception $e) {
-                error_log('Error verificando rol admin en header: ' . $e->getMessage());
-            }
-        }
+    if ((new Usuario())->isAdmin((int) $currentUser['id'], (string) ($currentUser['email'] ?? ''))) {
+        $adminNavUser = $safeUser;
+        $safeUser['is_admin'] = true;
     }
 }
 ?>

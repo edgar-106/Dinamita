@@ -59,9 +59,7 @@ Edita `.env` con tus valores locales o de producción:
 
 ### 3. Crear e importar la base de datos
 
-#### Opción rápida (1 solo archivo — recomendada)
-
-Importa únicamente **`database/sistema_inmobiliario_completa.sql`**, que incluye en un solo paso la creación de `sistema_inmobiliario`, las 19 tablas, 3 vistas, 2 triggers y todos los datos iniciales en `utf8mb4` (sin cláusulas `DEFINER` fijas):
+Importa únicamente **`database/sistema_inmobiliario_completa.sql`**, que incluye en un solo script depurado la creación de `sistema_inmobiliario`, sus **19 tablas activas** y los datos iniciales en `utf8mb4`:
 
 - **En phpMyAdmin** (`http://localhost/phpmyadmin`): abre la pestaña **Importar**, selecciona **`database/sistema_inmobiliario_completa.sql`** y haz clic en **Importar**.
 - **Windows (CMD con XAMPP):**
@@ -75,31 +73,6 @@ Importa únicamente **`database/sistema_inmobiliario_completa.sql`**, que incluy
 - **Linux / macOS:**
   ```bash
   mysql -u root -p --default-character-set=utf8mb4 < database/sistema_inmobiliario_completa.sql
-  ```
-
-#### Opción modular (esquema + datos por separado en phpMyAdmin o consola)
-
-1. En phpMyAdmin (`http://localhost/phpmyadmin`), abre la pestaña **Importar** e importa primero **`database/sistema_inmobiliario_schema.sql`** (crea automáticamente la base `sistema_inmobiliario` en `utf8mb4` y las tablas principales).
-2. Selecciona la base `sistema_inmobiliario` y vuelve a importar **`database/sistema_inmobiliario_seed.sql`** (crea las tablas adicionales `vehiculo`, `asignacion_transporte`, `favorito` y `solicitud_contacto`, además de catálogos, usuarios de prueba, 10 propiedades con galería completa, recorridos 360° y registros iniciales).
-
-> **Nota:** `database/initialize.sql` es un script complementario idempotente pensado únicamente si ya cuentas con un esquema previo sin haber ejecutado `database/sistema_inmobiliario_seed.sql`.
-
-Por línea de comandos (opción modular):
-
-- **Windows (Símbolo del sistema / CMD con XAMPP):**
-  ```cmd
-  C:\xampp\mysql\bin\mysql.exe -u root --default-character-set=utf8mb4 < database\sistema_inmobiliario_schema.sql
-  C:\xampp\mysql\bin\mysql.exe -u root --default-character-set=utf8mb4 < database\sistema_inmobiliario_seed.sql
-  ```
-- **Windows (PowerShell con XAMPP):**
-  ```powershell
-  Get-Content database\sistema_inmobiliario_schema.sql -Raw | C:\xampp\mysql\bin\mysql.exe -u root --default-character-set=utf8mb4
-  Get-Content database\sistema_inmobiliario_seed.sql -Raw | C:\xampp\mysql\bin\mysql.exe -u root --default-character-set=utf8mb4
-  ```
-- **Linux / macOS:**
-  ```bash
-  mysql -u root -p --default-character-set=utf8mb4 < database/sistema_inmobiliario_schema.sql
-  mysql -u root -p --default-character-set=utf8mb4 < database/sistema_inmobiliario_seed.sql
   ```
 
 ### 4. Permisos de subida de imágenes
@@ -121,7 +94,7 @@ Este directorio acepta entre **1 y 10 fotografías** por propiedad publicada (fo
 Desde la raíz del proyecto ejecuta:
 
 ```bash
-php -S localhost:8000 -t public scripts/dev-router.php
+php -S localhost:8000 -t public
 ```
 
 Y abre `http://localhost:8000/` en tu navegador.
@@ -130,13 +103,13 @@ Y abre `http://localhost:8000/` en tu navegador.
 
 1. Configura el **`DocumentRoot`** del servidor web apuntando directamente a la carpeta **`public/`**.
 2. Establece **`APP_ENV=production`** en `.env` y habilita **HTTPS** (las cookies de sesión activan `secure` automáticamente cuando detectan HTTPS).
-3. Asegúrate de mantener activo el `.htaccess` raíz, que bloquea el acceso HTTP directo a `.env*`, `app/`, `database/`, `scripts/`, `legacy/`, `composer.json` y `README.md`.
+3. Asegúrate de mantener activo el `.htaccess` raíz, que bloquea el acceso HTTP directo a `.env*`, `app/`, `database/`, `storage/`, `composer.json` y `README.md`.
 
 ---
 
 ## Cuentas de acceso inicial (datos de prueba del seed)
 
-Al importar `database/sistema_inmobiliario_seed.sql` se crean dos cuentas listas para pruebas:
+Al importar `database/sistema_inmobiliario_completa.sql` se crean dos cuentas listas para pruebas:
 
 | Rol | Correo | Contraseña | Acceso |
 | :--- | :--- | :--- | :--- |
@@ -186,13 +159,11 @@ Registradas en [`public/index.php`](public/index.php):
 ```text
 .
 ├── .env.example                       # Plantilla de variables de entorno
-├── .gitignore                         # Excluye .env, archivos locales y subidas de prueba
-├── .htaccess                          # Bloquea acceso HTTP directo a app/, database/, scripts/ y .env
+├── .gitignore                         # Excluye .env, sesiones y archivos multimedia subidos
+├── .htaccess                          # Bloquea acceso HTTP directo a app/, database/, storage/ y .env
 ├── composer.json                      # Autoload PSR/classmap y requisito PHP >= 8.0
 ├── index.php                          # Redirección de compatibilidad hacia public/
 ├── README.md                          # Documentación e instrucciones del sistema
-├── Reporte de pruebas INFONATEC.txt   # Registro de pruebas funcionales
-├── Reporte del proyecto INFONATEC.docx# Documentación del proyecto
 ├── app/
 │   ├── bootstrap.php                  # Carga inicial, autoloader MVC y cabeceras de seguridad
 │   ├── config/
@@ -201,34 +172,44 @@ Registradas en [`public/index.php`](public/index.php):
 │   │   ├── config.php                 # Rutas base, sesión segura e inicialización de entorno
 │   │   └── env.php                    # Cargador de variables desde .env
 │   ├── controllers/
-│   │   ├── AIController.php           # Chat IA (JSON / SSE) y generador de descripciones
-│   │   ├── AdminController.php        # Dashboard, reservas, pagos, tours y logística
-│   │   ├── ApiController.php          # API de propiedades, citas, contacto y favoritos
-│   │   ├── AppController.php          # Portada, vender, publicar, legal y tours 360°
-│   │   ├── AuthController.php         # Login, registro y logout con protección CSRF
-│   │   ├── ContactController.php      # Compatibilidad para /contacto y /citas con CSRF
-│   │   └── ExplorarController.php     # Catálogo y filtros de propiedades
+│   │   ├── AIController.php            # Chat IA (JSON / SSE) y generador de descripciones
+│   │   ├── AdminController.php         # Dashboard, reservas, pagos, tours y logística
+│   │   ├── ApiController.php           # API de propiedades, citas, contacto, favoritos y notificaciones
+│   │   ├── AppController.php           # Portada, vender, publicar, legal, asesor y tours 360°
+│   │   ├── AuthController.php          # Login, registro y logout con protección CSRF
+│   │   ├── ContactController.php       # Compatibilidad para /contacto y /citas con CSRF
+│   │   ├── ExplorarController.php      # Catálogo y filtros de propiedades
+│   │   ├── PublicacionesController.php # Gestión de cuenta «Mis propiedades»
+│   │   └── RecorridosController.php    # Editor y visor de recorridos fotográficos/panorámicos
 │   ├── core/
-│   │   ├── Controller.php             # Renderizado de vistas, respuestas JSON y redirecciones
-│   │   ├── Model.php                  # Clase base con conexión PDO compartida
-│   │   ├── Router.php                 # Enrutador GET/POST con soporte de parámetros
-│   │   └── Security.php               # Cabeceras HTTP, CSRF y limitador de intentos de login
+│   │   ├── Controller.php              # Renderizado de vistas, respuestas JSON y redirecciones
+│   │   ├── Model.php                   # Clase base con conexión PDO compartida
+│   │   ├── Router.php                  # Enrutador GET/POST con soporte de parámetros
+│   │   └── Security.php                # Cabeceras HTTP, CSRF y limitador de intentos de login
 │   ├── models/
-│   │   ├── Propiedad.php              # Catálogo, filtros, galerías, favoritos y alta con fotos
-│   │   └── Usuario.php                # Registro, autenticación y verificación de rol ADMIN
+│   │   ├── Cita.php                    # Registro, consulta y cambio de estado de citas
+│   │   ├── Logistica.php               # Vehículos y asignaciones de transporte
+│   │   ├── Notificacion.php            # Notificaciones in-app para favoritos
+│   │   ├── PaseoVirtual.php            # Administración de paseos virtuales 360°
+│   │   ├── Propiedad.php               # Catálogo, filtros, galerías, favoritos y alta con fotos
+│   │   ├── Publicacion.php             # Edición y retiro de anuncios propios
+│   │   ├── RecorridoFoto.php           # Escenas, validaciones y almacenamiento de recorridos
+│   │   ├── SolicitudContacto.php       # Registro y consulta de solicitudes de contacto/asesoría
+│   │   ├── Transaccion.php             # Transacciones y confirmación de pagos
+│   │   └── Usuario.php                 # Registro, autenticación, clientes y verificación ADMIN
 │   └── views/
-│       ├── admin/                     # index.php, reservas.php, pagos.php, eventos.php, logistica.php
-│       ├── explorar/                  # index.php
-│       ├── home/                      # index.php
-│       ├── layouts/                   # header.php, footer.php
-│       ├── legal/                     # index.php
-│       ├── tour/                      # index.php, industrial.php
-│       └── vender/                    # index.php
+│       ├── admin/                      # index.php, reservas.php, pagos.php, eventos.php, logistica.php
+│       ├── asesor/                     # index.php, seccion.php
+│       ├── cuenta/                     # propiedades.php, editar.php
+│       ├── explorar/                   # index.php
+│       ├── home/                       # index.php
+│       ├── layouts/                    # header.php, footer.php
+│       ├── legal/                      # index.php
+│       ├── recorridos/                 # fotos.php
+│       ├── tour/                       # index.php, industrial.php
+│       └── vender/                     # index.php
 ├── database/
-│   ├── sistema_inmobiliario_completa.sql # Base completa lista para importar en 1 solo paso
-│   ├── sistema_inmobiliario_schema.sql   # Esquema principal de tablas
-│   ├── sistema_inmobiliario_seed.sql     # Tablas adicionales, catálogos y datos iniciales
-│   └── initialize.sql                    # Script complementario idempotente
+│   └── sistema_inmobiliario_completa.sql # Esquema depurado (19 tablas) y datos iniciales
 ├── public/                            # Única raíz web pública (DocumentRoot)
 │   ├── .htaccess                      # Reescritura MVC hacia index.php y DirectorySlash Off
 │   ├── index.php                      # Front Controller y tabla de rutas
@@ -238,8 +219,8 @@ Registradas en [`public/index.php`](public/index.php):
 │   ├── media/                         # intro-infonatec.mp4 y tour-propiedad.mp4
 │   ├── tour/                          # Librería Pannellum 360° y panoramas
 │   └── uploads/propiedades/           # Destino de fotografías subidas (.htaccess protector)
-└── scripts/
-    └── dev-router.php                 # Router para desarrollo local con php -S
+└── storage/                           # Almacenamiento privado protegido (.htaccess)
+    └── recorridos/                    # Fotografías y escenas de recorridos virtuales
 ```
 
 ---
@@ -250,7 +231,7 @@ Registradas en [`public/index.php`](public/index.php):
 
 1. **Sintaxis PHP:**
    ```powershell
-   Get-ChildItem -Path app,public,scripts,index.php -Filter *.php -Recurse | ForEach-Object { php -l $_.FullName }
+   Get-ChildItem -Path app,public,index.php -Filter *.php -Recurse | ForEach-Object { php -l $_.FullName }
    ```
 2. **Páginas públicas:** Abre `/`, `/explorar`, `/vender`, `/legal`, `/tour`, `/tour/industrial` y `/api/propiedades/2` y confirma respuesta HTTP `200`.
 3. **Protección de secretos en Apache:** Al solicitar `http://localhost/Bienes%20raices/.env` debe responder HTTP `403`.
@@ -260,7 +241,7 @@ Registradas en [`public/index.php`](public/index.php):
 - **Error de conexión con la base de datos:** Verifica que MySQL esté iniciado en XAMPP, que la base `sistema_inmobiliario` exista y que `DB_USER` / `DB_PASS` en `.env` coincidan con tu servidor (en XAMPP local: `DB_USER=root` y `DB_PASS=` vacío).
 - **Error 404 al entrar a `/explorar`, `/vender` o `/legal`:** En Apache confirma que `mod_rewrite` esté habilitado y que la configuración del host tenga `AllowOverride All` para que se aplique `public/.htaccess`.
 - **Error `403` (`csrf_invalid`) en formularios o peticiones POST:** Asegúrate de abrir el sitio siempre bajo el mismo host (`localhost` o `127.0.0.1` sin mezclar ambos) para que la cookie de sesión y el token CSRF coincidan; si la sesión expiró (30 minutos de inactividad), recarga la página.
-- **Caracteres o acentos corruptos en el catálogo:** Reimporta `database/sistema_inmobiliario_seed.sql` indicando `--default-character-set=utf8mb4`.
+- **Caracteres o acentos corruptos en el catálogo:** Reimporta `database/sistema_inmobiliario_completa.sql` indicando `--default-character-set=utf8mb4`.
 - **Error al subir fotografías en `/vender`:** Confirma que `public/uploads/propiedades/` tenga permisos de escritura, que cada imagen sea `JPG`, `PNG` o `WEBP` de máximo `5 MB` (hasta 10 por propiedad) y revisa `upload_max_filesize` / `post_max_size` en `php.ini`.
 # Mis propiedades (24 de noviembre de 2026)
 
@@ -268,22 +249,8 @@ Las publicaciones nuevas requieren iniciar sesión o registrarse. El propietario
 
 En **Mis propiedades** se consultan todas las publicaciones propias, incluidas las retiradas y las vendidas. Se pueden editar los datos del anuncio; las fotografías y recorridos se conservan. Retirar oculta el anuncio del catálogo sin borrar fotografías, citas, pagos ni el historial. No se permiten cambios cuando hay una transacción no cancelada o el anuncio dejó de estar disponible.
 
-Para actualizar una base existente, respaldarla y ejecutar **una sola vez** `database/migrations/20261124_mis_propiedades.sql`. Las instalaciones nuevas que importen el esquema o el SQL completo actualizado ya incluyen `fecha_retiro` y no deben ejecutar esa migración.
+Los propietarios conservan sus anuncios vinculados mediante `id_propietario`.
 
-Los propietarios que ya tenían cuenta conservan sus anuncios porque se mantiene `id_propietario`. Para publicaciones antiguas realizadas sin contraseña conocida, administración debe verificar primero la identidad del solicitante. Desde el servidor puede habilitar el acceso a la cuenta existente con:
+# Recorridos con fotografías normales y panorámicas
 
-```powershell
-C:\xampp\php\php.exe scripts/habilitar_propietario.php --identidad-verificada correo-del-propietario@ejemplo.com
-```
-
-El comando genera una contraseña nueva y la muestra solo en la consola local, para entregarla por un canal privado. No cambia la titularidad, no permite recuperar administradores y no debe ejecutarse solo porque alguien conozca un correo. No se implementa recuperación automática por correo porque el proyecto no tiene un servicio de correo configurado.
-# Recorridos con fotografías normales, panorámicas o desde video
-
-Desde **Mis propiedades → Diseña tu recorrido** (o al finalizar la publicación en `/vender`) se pueden cargar fotografías, panorámicas horizontales o videos privados (`.mp4`, `.mov`, `.webm`) para extraer escenas planas, definir fragmentos y conectarlos en el mismo editor y visor interactivo.
-
-Para bases existentes aplicar en orden `database/migrations/20261126_recorridos_fotos.sql` y `database/migrations/20261126_recorridos_video.sql`. La documentación completa del contrato unificado, seguridad y configuración opcional de FFmpeg está en [docs/recorridos-fotos-integracion.md](docs/recorridos-fotos-integracion.md), [docs/CONTRATO_RECORRIDOS.md](docs/CONTRATO_RECORRIDOS.md) y [docs/INSTALACION_VIDEO_FFMPEG.md](docs/INSTALACION_VIDEO_FFMPEG.md).
-# Actualización integrada: notificaciones y video
-
-Para actualizar una base que ya tiene los recorridos por fotos, ejecutar `database/migrations/20261126_notificaciones.sql` y `database/migrations/20261126_recorridos_video.sql`. Ambas migraciones conservan los datos existentes. El SQL completo y el esquema actualizado incluyen las dos tablas para instalaciones nuevas; no es necesario reemplazar una base existente.
-
-Los videos se administran desde el mismo editor de recorridos. La extracción puede usar el navegador o FFmpeg. La reproducción pública de un intervalo requiere FFmpeg: el servidor genera un MP4 con solo esos segundos y conserva privado el original. Configurar `FFMPEG_PATH` en `.env`, siguiendo `docs/INSTALACION_VIDEO_FFMPEG.md`. La instalación local ya está configurada; no se distribuyen ejecutables ni credenciales en Git.
+Desde **Mis propiedades → Diseña tu recorrido** (o al finalizar la publicación en `/vender`) se pueden cargar fotografías normales y panorámicas horizontales para conectar espacios en el editor y visor interactivo. La base de datos consolidada (`database/sistema_inmobiliario_completa.sql`) ya incluye todas las tablas necesarias (`notificacion`, `recorrido_foto` y `recorrido_archivo`).

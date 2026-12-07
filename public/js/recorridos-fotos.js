@@ -162,7 +162,6 @@
         if (editor) {
             el('ptName').value = s.nombre;
             el('ptType').value = s.tipo_visual;
-            el('ptType').disabled = Boolean(s.video_id);
             el('ptCoverageLabel').hidden = s.tipo_visual !== 'panorama';
             el('ptCoverage').value = String(s.angulo_horizontal || 180);
 
@@ -217,11 +216,6 @@
         el('ptType').addEventListener('change', () => {
             if (busy || !current()) return;
             const s = current();
-            if (s.video_id) {
-                el('ptType').value = 'imagen';
-                status('Este espacio utiliza una fotografía normal.', true);
-                return;
-            }
             if (el('ptType').value === 'panorama' && s.ancho / s.alto < 1.5) { el('ptType').value = s.tipo_visual; status('Para una panorámica horizontal usa una foto al menos 1.5 veces más ancha que alta.', true); return; }
             s.tipo_visual = el('ptType').value; changed(); render();
         });

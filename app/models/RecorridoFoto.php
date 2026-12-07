@@ -74,7 +74,7 @@ class RecorridoFoto extends Model {
             $id = (int)$this->db()->lastInsertId();
             $this->db()->commit();
             return ['id'=>$id,'nombre'=>'Nuevo espacio','tipo_visual'=>$size[0]/$size[1]>=2.5?'panorama':'imagen','imagen_url'=>BASE_URL.'recorridos/imagen/'.$id,
-                'ancho'=>$size[0],'alto'=>$size[1],'video_id'=>null,'inicio_segundos'=>null,'fin_segundos'=>null];
+                'ancho'=>$size[0],'alto'=>$size[1]];
         } catch (Throwable $e) {
             if ($this->db()->inTransaction()) $this->db()->rollBack();
             if ($moved) @unlink($folder.'/'.$name);
@@ -111,8 +111,6 @@ class RecorridoFoto extends Model {
         if (!is_array($scenes)||!is_array($links)||count($scenes)>30||count($links)>150) throw new RuntimeException('Máximo 30 escenas y 150 conexiones.',400);
         $q=$this->db()->prepare('SELECT * FROM recorrido_archivo WHERE id_recorrido=?'); $q->execute([$tour]);
         $assets=[]; foreach($q->fetchAll() as $a) $assets[(int)$a['id_archivo']]=$a;
-        $vq=$this->db()->prepare("SELECT id_video, duracion_segundos FROM recorrido_video WHERE id_recorrido=? AND estado='LISTO'"); $vq->execute([$tour]);
-        $videos=[]; foreach($vq->fetchAll() as $v) $videos[(int)$v['id_video']]=$v;
         $clean=[]; $ids=[];
         foreach($scenes as $i=>$s) {
             $id=(int)($s['id']??0); $name=trim((string)($s['nombre']??'')); $type=$s['tipo_visual']??'imagen';
@@ -121,38 +119,9 @@ class RecorridoFoto extends Model {
             $angle=(int)($s['angulo_horizontal']??180);
             if(!in_array($angle,[180,270,360],true)) throw new RuntimeException('Selecciona una cobertura de 180, 270 o 360 grados.',400);
             if($type==='panorama' && $a['ancho']/$a['alto']<1.5) throw new RuntimeException('Una panorámica horizontal debe ser al menos 1.5 veces más ancha que alta.',400);
-            $rawVideoId=$s['video_id']??null;
-            $videoId=null; $inicio=null; $fin=null;
-            if($rawVideoId!==null && $rawVideoId!=='') {
-                $vidInt=filter_var($rawVideoId,FILTER_VALIDATE_INT);
-                if($vidInt===false||(int)$vidInt<=0||!isset($videos[(int)$vidInt])) {
-                    throw new RuntimeException('El video asociado a la escena no existe o no pertenece a este recorrido.',400);
-                }
-                if($type!=='imagen') {
-                    throw new RuntimeException('Las escenas extraídas de un video convencional deben usar visualización de imagen plana.',400);
-                }
-                $videoId=(int)$vidInt;
-                $rawInicio=$s['inicio_segundos']??null; $rawFin=$s['fin_segundos']??null;
-                if($rawInicio!==null && $rawInicio!=='') {
-                    $val=filter_var($rawInicio,FILTER_VALIDATE_FLOAT);
-                    if($val===false||!is_finite((float)$val)||(float)$val<0) throw new RuntimeException('El segundo inicial del fragmento de video es inválido.',400);
-                    $inicio=round((float)$val,2);
-                }
-                if($rawFin!==null && $rawFin!=='') {
-                    $val=filter_var($rawFin,FILTER_VALIDATE_FLOAT);
-                    if($val===false||!is_finite((float)$val)||(float)$val<=0) throw new RuntimeException('El segundo final del fragmento de video es inválido.',400);
-                    $fin=round((float)$val,2);
-                }
-                if($fin!==null && $inicio===null) throw new RuntimeException('Define el segundo inicial antes del segundo final del fragmento.',400);
-                if($inicio!==null && $fin!==null && $fin<=$inicio) throw new RuntimeException('El segundo final del fragmento debe ser mayor que el inicial.',400);
-                $dur=$videos[$videoId]['duracion_segundos']!==null?(float)$videos[$videoId]['duracion_segundos']:null;
-                if($dur!==null && $dur>0 && (($inicio!==null && $inicio>$dur+0.5)||($fin!==null && $fin>$dur+0.5))) {
-                    throw new RuntimeException('El intervalo del fragmento supera la duración del video.',400);
-                }
-            }
             $ids[$id]=true;
             $clean[]=['id'=>$id,'nombre'=>$name,'tipo_visual'=>$type,'imagen_url'=>BASE_URL.'recorridos/imagen/'.$id,
-                'ancho'=>(int)$a['ancho'],'alto'=>(int)$a['alto'],'angulo_horizontal'=>$angle,'orden'=>$i,'video_id'=>$videoId,'inicio_segundos'=>$inicio,'fin_segundos'=>$fin];
+                'ancho'=>(int)$a['ancho'],'alto'=>(int)$a['alto'],'angulo_horizontal'=>$angle,'orden'=>$i];
         }
         $start=(int)($graph['escena_inicial_id']??0);
         if($clean && !isset($ids[$start])) throw new RuntimeException('Selecciona la escena inicial.',400);

@@ -1,14 +1,7 @@
 .env
-push.bat
 /.sessions/
 /public/uploads/propiedades/*
 !/public/uploads/propiedades/.htaccess
 !/public/uploads/propiedades/.gitkeep
 storage/recorridos/*
 !storage/recorridos/.gitkeep
-/storage/recorridos_videos/*
-!/storage/recorridos_videos/.htaccess
-!/storage/recorridos_videos/.gitkeep
-/storage/recorridos_tmp/*
-!/storage/recorridos_tmp/.htaccess
-!/storage/recorridos_tmp/.gitkeep

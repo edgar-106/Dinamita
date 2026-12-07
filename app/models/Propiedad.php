@@ -900,4 +900,37 @@ class Propiedad extends Model {
 
         return $this->getUserFavoriteIds($userId);
     }
+
+    /**
+     * Cuenta las propiedades marcadas como DISPONIBLE en el catálogo.
+     */
+    public function countAvailable(): int {
+        if ($this->db === null) {
+            return 0;
+        }
+        try {
+            return (int) $this->db->query(
+                "SELECT COUNT(*) FROM propiedad p INNER JOIN estado_propiedad e ON e.id_estado = p.id_estado WHERE e.nombre = 'DISPONIBLE'"
+            )->fetchColumn();
+        } catch (Exception $e) {
+            error_log('Error contando propiedades disponibles: ' . $e->getMessage());
+            return 0;
+        }
+    }
+
+    /**
+     * Comprueba si existe una propiedad por su ID.
+     */
+    public function exists(int $propertyId): bool {
+        if ($this->db === null || $propertyId <= 0) {
+            return false;
+        }
+        try {
+            $stmt = $this->db->prepare('SELECT 1 FROM propiedad WHERE id_propiedad = ? LIMIT 1');
+            $stmt->execute([$propertyId]);
+            return (bool) $stmt->fetchColumn();
+        } catch (Exception $e) {
+            return false;
+        }
+    }
 }

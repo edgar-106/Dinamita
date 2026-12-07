@@ -28,34 +28,25 @@ class ContactController extends Controller {
             $this->json(['success' => false, 'message' => 'Revisa el nombre, teléfono y correo.'], 400);
         }
 
-        $db = Database::getConnection();
-        if ($db === null) {
-            $this->json(['success' => false, 'message' => 'Sin conexión con la base de datos.'], 503);
-        }
-
         $currentUser = Usuario::current();
         $userId = !empty($currentUser['id']) ? (int) $currentUser['id'] : null;
 
-        try {
-            $stmt = $db->prepare(
-                'INSERT INTO solicitud_contacto (id_propiedad, id_usuario, tipo, nombre, correo, telefono, horario_preferido, mensaje, estado)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-            );
-            $stmt->execute([
-                $propertyId > 0 ? $propertyId : null,
-                $userId,
-                'INTERES',
-                mb_substr($name, 0, 140),
-                $email !== '' ? mb_substr($email, 0, 150) : null,
-                mb_substr($phone, 0, 30),
-                $schedule !== '' ? mb_substr($schedule, 0, 60) : null,
-                $message !== '' ? $message : null,
-                'NUEVA',
-            ]);
-            $this->json(['success' => true, 'message' => 'Solicitud registrada correctamente.']);
-        } catch (PDOException $e) {
-            $this->json(['success' => false, 'message' => 'No fue posible registrar la solicitud.'], 400);
+        $result = (new SolicitudContacto())->create(
+            $propertyId > 0 ? $propertyId : null,
+            $userId,
+            'INTERES',
+            $name,
+            $email !== '' ? $email : null,
+            $phone,
+            $schedule !== '' ? $schedule : null,
+            $message !== '' ? $message : null
+        );
+        if (empty($result['success'])) {
+            $code = (int) ($result['code'] ?? 400);
+            $this->json(['success' => false, 'message' => $result['message']], $code === 503 ? 503 : 400);
         }
+
+        $this->json(['success' => true, 'message' => 'Solicitud registrada correctamente.']);
     }
 
     public function appointment(): void {
@@ -78,35 +69,25 @@ class ContactController extends Controller {
             $this->json(['success' => false, 'message' => 'Selecciona una propiedad, una fecha futura y tu teléfono.'], 400);
         }
 
-        $db = Database::getConnection();
-        if ($db === null) {
-            $this->json(['success' => false, 'message' => 'Sin conexión con la base de datos.'], 503);
+        $result = (new Cita())->create(
+            (int) $user['id'],
+            $propertyId,
+            $date,
+            $time . ':00',
+            $contact,
+            '',
+            '',
+            true,
+            $phone
+        );
+        if (empty($result['success'])) {
+            $code = (int) ($result['code'] ?? 409);
+            $this->json(
+                ['success' => false, 'message' => $code === 503 ? $result['message'] : 'La cita no pudo registrarse. Verifica que el horario esté disponible.'],
+                $code === 503 ? 503 : 409
+            );
         }
 
-        try {
-            $db->beginTransaction();
-            $available = $db->prepare("SELECT p.id_propiedad FROM propiedad p JOIN estado_propiedad e ON e.id_estado=p.id_estado
-                WHERE p.id_propiedad=? AND p.fecha_retiro IS NULL AND e.nombre='DISPONIBLE' FOR UPDATE");
-            $available->execute([$propertyId]);
-            if (!$available->fetchColumn()) {
-                throw new RuntimeException('La propiedad ya no está disponible.');
-            }
-            $stmt = $db->prepare(
-                "INSERT INTO cita (id_usuario, id_propiedad, id_estado_cita, fecha, hora, medio_contacto)
-                 SELECT ?, ?, id_estado_cita, ?, ?, ? FROM estado_cita WHERE nombre = 'PENDIENTE'"
-            );
-            $stmt->execute([$user['id'], $propertyId, $date, $time, $contact]);
-            if ($stmt->rowCount() !== 1) {
-                throw new RuntimeException('Falta el estado inicial.');
-            }
-            $db->prepare('UPDATE usuario SET telefono = ? WHERE id_usuario = ?')->execute([$phone, $user['id']]);
-            $db->commit();
-            $this->json(['success' => true, 'message' => 'Cita registrada y pendiente de confirmación.']);
-        } catch (Throwable $e) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
-            $this->json(['success' => false, 'message' => 'La cita no pudo registrarse. Verifica que el horario esté disponible.'], 409);
-        }
+        $this->json(['success' => true, 'message' => 'Cita registrada y pendiente de confirmación.']);
     }
 }

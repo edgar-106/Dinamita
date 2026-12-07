@@ -155,6 +155,101 @@ class Usuario extends Model {
     }
 
     /**
+     * Verifica si el usuario autenticado tiene acceso administrativo activo en BD.
+     */
+    public function verifyAdminAccess(int $userId, string $email = ''): array {
+        $adminEmail = defined('ADMIN_EMAIL') ? ADMIN_EMAIL : '';
+        if ($userId <= 0 || ($adminEmail !== '' && strtolower($email) !== $adminEmail)) {
+            return ['ok' => false, 'status' => 401, 'message' => 'Sesión administrativa requerida.'];
+        }
+
+        if ($this->db === null) {
+            return ['ok' => false, 'status' => 503, 'message' => 'Base de datos no disponible.'];
+        }
+
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT r.nombre AS rol
+                 FROM usuario_rol ur
+                 INNER JOIN rol r ON r.id_rol = ur.id_rol
+                 INNER JOIN usuario u ON u.id_usuario = ur.id_usuario
+                 WHERE ur.id_usuario = ? AND u.activo = 1 AND r.nombre = 'ADMIN'
+                 LIMIT 1"
+            );
+            $stmt->execute([$userId]);
+            if (!$stmt->fetch()) {
+                return ['ok' => false, 'status' => 403, 'message' => 'Acceso denegado: se requiere rol de administrador.'];
+            }
+            return ['ok' => true, 'status' => 200, 'message' => ''];
+        } catch (Exception $e) {
+            error_log('Error verificando rol admin: ' . $e->getMessage());
+            return ['ok' => false, 'status' => 500, 'message' => 'No fue posible verificar permisos.'];
+        }
+    }
+
+    /**
+     * Devuelve true cuando el usuario cuenta con rol ADMIN vigente.
+     */
+    public function isAdmin(int $userId, string $email = ''): bool {
+        return $this->verifyAdminAccess($userId, $email)['ok'];
+    }
+
+    /**
+     * Localiza o crea un cliente por correo cuando agenda cita sin login previo.
+     */
+    public function findOrCreateClient(string $fullName, string $email, string $phone): int {
+        if ($this->db === null) {
+            return 0;
+        }
+
+        try {
+            $stmt = $this->db->prepare('SELECT id_usuario FROM usuario WHERE correo = ? LIMIT 1');
+            $stmt->execute([$email]);
+            $existingId = $stmt->fetchColumn();
+            if ($existingId) {
+                return (int) $existingId;
+            }
+
+            $parts = preg_split('/\s+/', trim($fullName), 2);
+            $usernameBase = strtolower((string) preg_replace('/[^a-z0-9]/', '', (string) strstr($email, '@', true)));
+            $username = substr($usernameBase ?: 'visitante', 0, 52) . '_' . substr(bin2hex(random_bytes(4)), 0, 7);
+
+            $ins = $this->db->prepare(
+                'INSERT INTO usuario (nombre, apellido_paterno, correo, telefono, usuario, contrasena) VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $ins->execute([
+                $parts[0] ?: 'Visitante',
+                $parts[1] ?? 'INFONATEC',
+                $email,
+                $phone !== '' ? $phone : null,
+                $username,
+                password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT),
+            ]);
+            $newId = (int) $this->db->lastInsertId();
+
+            $rolId = $this->db->query("SELECT id_rol FROM rol WHERE nombre = 'CLIENTE' LIMIT 1")->fetchColumn();
+            if ($rolId) {
+                $ur = $this->db->prepare('INSERT IGNORE INTO usuario_rol (id_usuario, id_rol) VALUES (?, ?)');
+                $ur->execute([$newId, (int) $rolId]);
+            }
+            return $newId;
+        } catch (Exception $e) {
+            error_log('Error creando cliente visitante para cita: ' . $e->getMessage());
+            return 0;
+        }
+    }
+
+    /**
+     * Actualiza el teléfono de contacto de un usuario autenticado.
+     */
+    public function updatePhone(int $userId, string $phone): void {
+        if ($this->db === null || $userId <= 0 || $phone === '') {
+            return;
+        }
+        $this->db->prepare('UPDATE usuario SET telefono = ? WHERE id_usuario = ?')->execute([$phone, $userId]);
+    }
+
+    /**
      * Cierra la sesión activa e invalida la cookie en el navegador.
      */
     public static function logout(): void {
