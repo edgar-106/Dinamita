@@ -575,6 +575,9 @@ class Propiedad extends Model {
         $ownerName   = trim((string) ($owner['name'] ?? '') . ' ' . (string) ($owner['last'] ?? ''));
         $ownerPhone  = trim((string) ($data['owner_phone'] ?? ($owner['phone'] ?? '')));
         $ownerEmail  = strtolower(trim((string) ($owner['email'] ?? '')));
+        if (!ContactValidation::phone($ownerPhone) || !ContactValidation::email($ownerEmail)) {
+            return ['success' => false, 'message' => 'Revisa tu correo y escribe un teléfono de exactamente 10 dígitos, sin espacios ni lada internacional.'];
+        }
         $aiGenerated = (string) ($data['ai_generated'] ?? '0') === '1';
         $aiApproved  = (string) ($data['ai_approved'] ?? '0') === '1';
 
@@ -619,8 +622,7 @@ class Propiedad extends Model {
             }
         }
 
-        $digitsOnly = preg_replace('/\D+/', '', $ownerPhone);
-        if (mb_strlen($ownerName) < 3 || strlen((string) $digitsOnly) < 10 || !filter_var($ownerEmail, FILTER_VALIDATE_EMAIL)) {
+        if (mb_strlen($ownerName) < 3) {
             return ['success' => false, 'message' => 'Completa nombre completo, teléfono (10 dígitos) y correo válido del propietario.'];
         }
 

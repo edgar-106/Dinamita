@@ -292,8 +292,9 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     });
-    if (new URLSearchParams(location.search).get('tab') === 'favoritos') {
-        document.querySelector('[data-owner-tab="favoritos"]')?.click();
+    const accountTab = new URLSearchParams(location.search).get('tab');
+    if (['favoritos','citas'].includes(accountTab)) {
+        document.querySelector('[data-owner-tab="' + accountTab + '"]')?.click();
         if (location.hash.startsWith('#favorito-')) document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'center'});
     }
 });
@@ -1417,6 +1418,7 @@ window.addEventListener('message', function (event) {
 async function register(event) {
     event.preventDefault();
     const form = event.target;
+    if (!form.reportValidity()) return;
     const btn = form.querySelector('button[type="submit"]');
 
     const user = {
@@ -1469,6 +1471,7 @@ async function register(event) {
 async function login(event) {
     event.preventDefault();
     const form = event.target;
+    if (!form.reportValidity()) return;
     const btn = form.querySelector('button[type="submit"]');
 
     const email = document.getElementById('loginEmail').value.trim();
@@ -1543,6 +1546,7 @@ function prefillContactModal(kind) {
         const msgEl = document.getElementById('interestMsg');
 
         if (propInput) propInput.value = currentPropertyId ? String(currentPropertyId) : '';
+        if (emailEl) { emailEl.readOnly = Boolean(user); if (user) emailEl.value = user.email || ''; }
         if (user) {
             if (nameEl && !nameEl.value) nameEl.value = user.name || '';
             if (phoneEl && !phoneEl.value) phoneEl.value = user.phone || '';
@@ -1589,6 +1593,7 @@ function openAppointment() {
 async function submitInterest(event) {
     event.preventDefault();
     const form = event.target;
+    if (!form.reportValidity()) return;
     const btn = form.querySelector('button[type="submit"]');
     if (btn) btn.disabled = true;
 
@@ -1629,6 +1634,7 @@ function sendInterest(event) {
 async function scheduleAppointment(event) {
     event.preventDefault();
     const form = event.target;
+    if (!form.reportValidity()) return;
     const btn = form.querySelector('button[type="submit"]');
     if (btn) btn.disabled = true;
 
@@ -1665,9 +1671,21 @@ async function scheduleAppointment(event) {
     }
 }
 
+function sendAdvisorWhatsApp(form) {
+    if (!form.reportValidity()) return;
+    const message = 'Hola, quisiera orientación inmobiliaria en INFONATEC.\n\n'
+        + 'Nombre: ' + form.elements.nombre.value.trim() + '\n'
+        + 'Correo: ' + form.dataset.advisorEmail + '\n'
+        + 'Teléfono: ' + form.elements.telefono.value.trim() + '\n'
+        + 'Horario: ' + form.elements.horario_preferido.value + '\n\n'
+        + form.elements.mensaje.value.trim();
+    window.open('https://wa.me/525667443270?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
+}
+
 async function requestAdvisor(event) {
     event.preventDefault();
     const form = event.target;
+    if (!form.reportValidity()) return;
     const btn = form.querySelector('button[type="submit"]');
     if (btn) btn.disabled = true;
 
@@ -1676,7 +1694,7 @@ async function requestAdvisor(event) {
         nombre: document.getElementById('advisorName').value.trim(),
         telefono: document.getElementById('advisorPhone').value.trim(),
         horario_preferido: document.getElementById('advisorTime').value,
-        mensaje: 'Solicitud de asesoría personalizada desde página principal.'
+        mensaje: document.getElementById('advisorMessage').value.trim()
     };
 
     try {
@@ -1690,8 +1708,9 @@ async function requestAdvisor(event) {
             showToast(data.message || 'No se pudo enviar la solicitud.', 'error');
             return;
         }
-        form.reset();
-        showToast(data.message || 'Solicitud de asesoría enviada.', 'success', 4000);
+        // Conservar el mensaje si SMTP falla para que pueda enviarse por WhatsApp.
+        if (data.email_sent !== false) form.reset();
+        showToast(data.message || 'Solicitud de asesoría registrada.', data.email_sent === false ? 'info' : 'success', 8000);
     } catch (error) {
         showToast('Error de conexión al enviar la solicitud.', 'error');
     } finally {
@@ -2103,7 +2122,7 @@ function initNotifications() {
     const user = window.INFONATEC_USER || {};
     if (!user.id) return;
 
-    let open = false, unreadCount = 0;
+    let open = false, unreadCount = 0, refreshVersion = 0;
 
     function updateBadge(unread) {
         unreadCount = unread;
@@ -2119,9 +2138,11 @@ function initNotifications() {
     }
 
     async function refreshNotifications() {
+        const version = ++refreshVersion;
         try {
             const response = await fetch(getApiUrl('api/notificaciones'), { headers: apiHeaders({}) });
             const data = await response.json();
+            if (version !== refreshVersion) return;
             if (!response.ok || !data.authenticated) {
                 if (badge) badge.hidden = true;
                 return;
@@ -2136,7 +2157,7 @@ function initNotifications() {
     function renderNotifications(notifications) {
         if (!listEl) return;
         if (!Array.isArray(notifications) || notifications.length === 0) {
-            listEl.innerHTML = '<li class="nav-notifications-empty">No tienes notificaciones nuevas.</li>';
+            listEl.innerHTML = '<li class="nav-notifications-empty"><strong>Todo al día</strong><span>No tienes avisos pendientes.</span></li>';
             return;
         }
         listEl.innerHTML = '';
@@ -2147,38 +2168,67 @@ function initNotifications() {
 
             const a = document.createElement('a');
             a.className = 'nav-notification-link';
-            a.setAttribute('href', getApiUrl('explorar'));
+            const isAppointment = String(n.tipo || '').startsWith('CITA_');
+            a.setAttribute('href', getApiUrl(n.url || (isAppointment ? 'mis-propiedades?tab=citas' : 'explorar')));
+            a.dataset.tone = n.tone || 'property';
             a.onclick = async function (event) {
                 event.preventDefault();
-                await markNotificationRead(n.id, a);
+                if (a.getAttribute('aria-busy') === 'true') return;
+                a.setAttribute('aria-busy', 'true');
+                if (!await markNotificationRead(n.id, a)) {
+                    a.removeAttribute('aria-busy');
+                    return;
+                }
                 setOpen(false);
+                if (isAppointment) { window.location.href = a.href; return; }
                 await openNotificationProperty(n.id_propiedad);
             };
 
-            const msg = document.createElement('span');
-            msg.className = 'nav-notification-message';
-            msg.textContent = n.mensaje || 'La propiedad que guardaste en favoritos tuvo cambios.';
-            const time = document.createElement('span');
-            time.className = 'nav-notification-time';
+            const icon = document.createElement('span');
+            icon.className = 'nav-notification-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = n.icon || '•';
+            const copy = document.createElement('span');
+            copy.className = 'nav-notification-copy';
+            const addText = (tag, className, value, parent = copy) => {
+                const element = document.createElement(tag);
+                element.className = className;
+                element.textContent = value;
+                parent.appendChild(element);
+                return element;
+            };
+            addText('strong', 'nav-notification-title', n.title || 'Nueva actualización');
+            addText('span', 'nav-notification-property', n.propiedad_titulo || '');
+            addText('span', 'nav-notification-detail', n.detail || 'Consulta los detalles.');
+            const meta = addText('span', 'nav-notification-meta', '');
+            addText('span', '', (n.action || 'Ver detalles') + ' ↗', meta);
+            const time = addText('time', '', '', meta);
             time.textContent = n.fecha_creacion ? formatNotificationDate(n.fecha_creacion) : '';
-            a.appendChild(msg);
-            a.appendChild(time);
+            a.append(icon, copy);
             li.appendChild(a);
             listEl.appendChild(li);
         });
     }
 
     async function markNotificationRead(id, el) {
-        if (!el) return;
+        if (!el) return false;
         try {
             const response = await fetch(getApiUrl('api/notificaciones/leer'), {
                 method: 'POST',
                 headers: apiHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify({ id_notificacion: id })
             });
-            if (response.ok) await refreshNotifications();
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error('No guardada');
+            ++refreshVersion;
+            el.closest('li')?.remove();
+            updateBadge(Math.max(0, unreadCount - 1));
+            if (!listEl.children.length) renderNotifications([]);
+            await refreshNotifications();
+            return true;
         } catch (e) {
-            // Ignorar fallos de red al marcar leída.
+            showToast('No se pudo abrir el aviso. Revisa tu conexión e inténtalo de nuevo.', 'error');
+            return false;
         }
     }
 
@@ -2189,11 +2239,15 @@ function initNotifications() {
                 headers: apiHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify({})
             });
-            if (response.ok) {
+            const data = await response.json();
+            if (response.ok && data.success) {
+                ++refreshVersion;
+                updateBadge(0);
+                renderNotifications([]);
                 await refreshNotifications();
-            }
+            } else throw new Error('No guardadas');
         } catch (e) {
-            // Ignorar fallos de red al marcar leídas.
+            showToast('No se pudieron limpiar los avisos. Inténtalo de nuevo.', 'error');
         }
     }
 

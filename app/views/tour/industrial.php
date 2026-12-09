@@ -1184,11 +1184,11 @@ $tourTitle = !empty($selectedProperty['title']) ? $selectedProperty['title'] : '
                 </div>
                 <div class="contact-field">
                     <label for="indContactPhone">Teléfono</label>
-                    <input type="tel" id="indContactPhone" required>
+                    <input type="tel" inputmode="numeric" pattern="[0-9]{10}" minlength="10" maxlength="10" title="Escribe exactamente 10 dígitos, sin espacios ni lada internacional." id="indContactPhone" required>
                 </div>
                 <div class="contact-field">
                     <label for="indContactEmail">Correo electrónico</label>
-                    <input type="email" id="indContactEmail" required>
+                    <input type="email" maxlength="150" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" title="Ingresa un correo válido, por ejemplo nombre@dominio.com." id="indContactEmail" required>
                 </div>
                 <div class="contact-field">
                     <label for="indContactMsg">Mensaje</label>
@@ -1532,6 +1532,7 @@ $tourTitle = !empty($selectedProperty['title']) ? $selectedProperty['title'] : '
 
         async function submitStandaloneContact(event) {
             event.preventDefault();
+            if (!event.target.reportValidity()) return;
             const statusEl = document.getElementById('indContactStatus');
             statusEl.textContent = 'Enviando solicitud...';
             try {

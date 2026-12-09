@@ -20,8 +20,11 @@ class Usuario extends Model {
         if ($name === '' || mb_strlen($name) < 2) {
             return ['success' => false, 'code' => 400, 'message' => 'Ingresa tu nombre completo.'];
         }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (!ContactValidation::email($email)) {
             return ['success' => false, 'code' => 400, 'message' => 'Ingresa un correo electrónico válido.'];
+        }
+        if (!ContactValidation::phone($phone)) {
+            return ['success' => false, 'code' => 400, 'message' => 'El teléfono debe tener exactamente 10 dígitos, sin espacios, letras ni lada internacional.'];
         }
         if (strlen($password) < 6) {
             return ['success' => false, 'code' => 400, 'message' => 'La contraseña debe tener al menos 6 caracteres.'];
@@ -96,6 +99,10 @@ class Usuario extends Model {
         $email = strtolower(trim($email));
         if ($email === '' || $password === '') {
             return ['success' => false, 'code' => 400, 'message' => 'Ingresa tu correo y contraseña.'];
+        }
+
+        if (!ContactValidation::email($email)) {
+            return ['success' => false, 'code' => 400, 'message' => 'Ingresa un correo electrónico válido.'];
         }
 
         if ($this->db === null) {
@@ -198,6 +205,7 @@ class Usuario extends Model {
      * Localiza o crea un cliente por correo cuando agenda cita sin login previo.
      */
     public function findOrCreateClient(string $fullName, string $email, string $phone): int {
+        if (!ContactValidation::email($email) || !ContactValidation::phone($phone)) return 0;
         if ($this->db === null) {
             return 0;
         }
@@ -243,6 +251,7 @@ class Usuario extends Model {
      * Actualiza el teléfono de contacto de un usuario autenticado.
      */
     public function updatePhone(int $userId, string $phone): void {
+        if (!ContactValidation::phone($phone)) throw new InvalidArgumentException('El teléfono debe tener exactamente 10 dígitos.');
         if ($this->db === null || $userId <= 0 || $phone === '') {
             return;
         }

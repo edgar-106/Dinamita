@@ -1,4 +1,5 @@
 .env
+/vendor/
 /.sessions/
 /public/uploads/propiedades/*
 !/public/uploads/propiedades/.htaccess

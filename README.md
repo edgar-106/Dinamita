@@ -254,3 +254,12 @@ Los propietarios conservan sus anuncios vinculados mediante `id_propietario`.
 # Recorridos con fotografías normales y panorámicas
 
 Desde **Mis propiedades → Diseña tu recorrido** (o al finalizar la publicación en `/vender`) se pueden cargar fotografías normales y panorámicas horizontales para conectar espacios en el editor y visor interactivo. La base de datos consolidada (`database/sistema_inmobiliario_completa.sql`) ya incluye todas las tablas necesarias (`notificacion`, `recorrido_foto` y `recorrido_archivo`).
+
+## Acuerdo de horarios de citas
+
+Tras actualizar una instalación existente, ejecutar `php database/migrations/20261209_acuerdo_citas.php` antes de usar Mis citas. La migración conserva las citas existentes. La base consolidada incluye los campos para instalaciones nuevas.
+
+En Mis propiedades → Mis citas se muestran las solicitudes recibidas y enviadas, y los datos de contacto de la otra persona. La hora inicial es una propuesta del solicitante. Si el propietario propone otra, el solicitante debe aceptarla. Antes de confirmar, cada cambio de fecha/hora invalida las aceptaciones anteriores. La confirmación exige ambas partes; una vez confirmada, el horario queda fijo, se muestra junto al nombre del contacto y se oculta Proponer horario. Una cita no se puede confirmar administrativamente en nombre de las partes. WhatsApp abre el contacto; los acuerdos por teléfono deben reflejarse aceptando el horario en el sistema.
+
+### Chat de citas
+Para actualizar una instalación existente, ejecuta también `php database/migrations/20261209_chat_citas.php`. Mis citas tiene conversaciones privadas entre solicitante y propietario, mensajes persistentes y un historial de propuestas/aceptaciones realizadas desde esta actualización. Se consultan novedades cada 10 segundos y es posible cargar mensajes anteriores. Las conversaciones antiguas conservan sus datos de cita sin inventar mensajes previos.

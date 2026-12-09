@@ -16,6 +16,9 @@ class SolicitudContacto extends Model {
         ?string $horario,
         ?string $mensaje
     ): array {
+        if (!ContactValidation::phone($telefono) || ($correo !== null && !ContactValidation::email($correo))) {
+            return ['success' => false, 'code' => 400, 'message' => 'Ingresa un correo válido y un teléfono de exactamente 10 dígitos.'];
+        }
         if ($this->db === null) {
             return ['success' => false, 'code' => 503, 'message' => 'Base de datos no disponible para registrar la solicitud.'];
         }

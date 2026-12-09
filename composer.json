@@ -3,5 +3,6 @@
   "description": "Aplicación inmobiliaria organizada con MVC.",
   "type": "project",
   "autoload": {"classmap": ["app/"]},
-  "require": {"php": ">=8.0"}
+  "require": {"php": ">=8.0",
+    "phpmailer/phpmailer": "^7.5"}
 }

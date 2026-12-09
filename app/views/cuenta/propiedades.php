@@ -14,6 +14,7 @@
         <div class="owner-tabs" role="tablist">
             <button type="button" class="owner-tab-btn is-active" data-owner-tab="publicaciones" role="tab" aria-selected="true">Publicaciones</button>
             <button type="button" class="owner-tab-btn" data-owner-tab="favoritos" role="tab" aria-selected="false">Favoritos</button>
+            <button type="button" class="owner-tab-btn" data-owner-tab="citas" role="tab" aria-selected="false">Mis citas</button>
         </div>
         <section class="owner-tab-panel is-active" data-owner-tab-panel="publicaciones">
             <?php if (!empty($error)): ?>
@@ -63,5 +64,6 @@
                 </div>
             <?php endif; ?>
         </section>
+        <?php require __DIR__ . '/citas-chat.php'; ?>
     <?php endif; ?>
 </main>

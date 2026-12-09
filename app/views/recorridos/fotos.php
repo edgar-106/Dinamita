@@ -6,13 +6,13 @@
 </head><body class="photo-tour-standalone">
 <?php endif; ?>
 <link rel="stylesheet" href="<?= BASE_URL ?>tour/lib/pannellum.css">
-<link rel="stylesheet" href="<?= BASE_URL ?>css/recorridos-fotos.css?v=6">
+<link rel="stylesheet" href="<?= BASE_URL ?>css/recorridos-fotos.css?v=8">
 <main id="main-content" class="photo-tour <?= $editor?'is-editor':'' ?>">
     <header class="pt-heading"><div><a class="pt-back" href="<?= BASE_URL ?><?= $editor?'mis-propiedades':'explorar' ?>" <?= !$editor?'target="_top"':'' ?>>← <?= $editor?'Mis propiedades':'Explorar' ?></a><p class="pt-eyebrow"><?= $editor?'ESTUDIO DE RECORRIDOS':'RECORRIDO INTERACTIVO' ?></p><h1><?= $esc($propertyTitle) ?></h1>
         <p class="pt-intro"><?= $editor?'Crea tu recorrido conectando panorámicas horizontales o de 360°.':'Descubre la propiedad a tu ritmo.' ?></p></div>
-        <?php if($editor): ?><div class="pt-actions"><button id="ptSave" type="button">Guardar borrador</button><button id="ptPublish" class="pt-primary" type="button">Publicar recorrido</button><button id="ptHide" type="button">Ocultar recorrido</button><a href="<?= BASE_URL ?>recorridos/<?= $propertyId ?>?preview=1" target="_blank" rel="noopener" id="ptPreview">Vista previa guardada ↗</a></div><?php endif; ?>
+
     </header>
-    <p id="ptStatus" role="status" aria-live="polite"></p>
+
 
     <div class="pt-layout">
         <aside class="pt-sidebar"><div class="pt-panel-title"><h2>Tu recorrido</h2><span id="ptSceneCount">0 espacios</span></div><ol id="ptScenes"></ol>
@@ -53,6 +53,8 @@
             <?php endif; ?>
         </section>
     </div>
+        <?php if($editor): ?><div class="pt-save-section"><p id="ptStatus" role="status" aria-live="polite"></p><div class="pt-actions pt-save-actions" aria-label="Guardar y publicar recorrido"><button id="ptSave" type="button">Guardar borrador</button><button id="ptPublish" class="pt-primary" type="button">Publicar recorrido</button><button id="ptHide" type="button">Ocultar recorrido</button><a href="<?= BASE_URL ?>recorridos/<?= $propertyId ?>?preview=1" target="_blank" rel="noopener" id="ptPreview">Vista previa guardada ↗</a></div></div><?php endif; ?>
+<?php if(!$editor): ?><p id="ptStatus" role="status" aria-live="polite"></p><?php endif; ?>
 </main>
 <script id="ptBoot" type="application/json"><?= json_encode(['editor'=>$editor,'preview'=>$isPreview,'propertyId'=>$propertyId,'data'=>$tourData],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE) ?></script>
 <script src="<?= BASE_URL ?>tour/lib/pannellum.js" defer></script>

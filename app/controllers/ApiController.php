@@ -41,6 +41,9 @@ class ApiController extends AIController {
         $hora = trim((string) ($input['hora'] ?? ''));
         $medioRaw = strtoupper(trim((string) ($input['medio_contacto'] ?? 'WHATSAPP')));
         $telefono = trim((string) ($input['telefono'] ?? ''));
+        if (!ContactValidation::email(trim((string) ($input['correo'] ?? (Usuario::current()['email'] ?? ''))))) {
+            $this->json(['success' => false, 'message' => 'Ingresa un correo electrónico válido.'], 400);
+        }
         $observaciones = trim((string) ($input['observaciones'] ?? ''));
 
         if ($propertyId <= 0) {
@@ -61,10 +64,8 @@ class ApiController extends AIController {
         if (strlen($hora) === 5) {
             $hora .= ':00';
         }
-
-        $digits = preg_replace('/\D+/', '', $telefono);
-        if (strlen((string) $digits) < 8) {
-            $this->json(['success' => false, 'message' => 'Ingresa un teléfono de contacto válido (al menos 8 dígitos).'], 400);
+        if (!ContactValidation::phone($telefono)) {
+            $this->json(['success' => false, 'message' => 'Ingresa un teléfono de contacto válido (exactamente 10 dígitos, sin espacios ni lada internacional).'], 400);
         }
 
         $medioMap = [
@@ -79,11 +80,14 @@ class ApiController extends AIController {
 
         $currentUser = Usuario::current();
         $userId = (int) ($currentUser['id'] ?? 0);
+        if ($userId > 0 && isset($input['correo']) && strtolower(trim((string)$input['correo'])) !== strtolower((string)$currentUser['email'])) {
+            $this->json(['success'=>false,'message'=>'La cita se registra con el correo de tu sesión. Para otra persona, inicia sesión en su cuenta.'],400);
+        }
 
         if ($userId <= 0) {
             $guestName = trim((string) ($input['nombre'] ?? ''));
             $guestEmail = strtolower(trim((string) ($input['correo'] ?? '')));
-            if (mb_strlen($guestName) < 2 || !filter_var($guestEmail, FILTER_VALIDATE_EMAIL)) {
+            if (mb_strlen($guestName) < 2 || !ContactValidation::email($guestEmail)) {
                 $this->json([
                     'success' => false,
                     'message' => 'Para confirmar la cita ingresa tu nombre completo y correo electrónico.',
@@ -96,7 +100,7 @@ class ApiController extends AIController {
         }
 
         $obsFull = trim('Tel: ' . $telefono . ($observaciones !== '' ? ' · ' . $observaciones : ''));
-        $result = (new Cita())->create($userId, $propertyId, $fecha, $hora, $medio, '', $obsFull);
+        $result = (new Cita())->create($userId, $propertyId, $fecha, $hora, $medio, '', $obsFull, false, $telefono);
         if (empty($result['success'])) {
             $this->json(['success' => false, 'message' => $result['message']], (int) ($result['code'] ?? 500));
         }
@@ -104,7 +108,7 @@ class ApiController extends AIController {
         $this->json([
             'success' => true,
             'id_cita' => $result['id_cita'],
-            'message' => '¡Cita registrada para ' . $result['propiedad_titulo'] . ' el ' . $fecha . ' a las ' . substr($hora, 0, 5) . '!',
+            'message' => 'Cita solicitada para ' . $result['propiedad_titulo'] . ' el ' . $fecha . ' a las ' . substr($hora, 0, 5) . '. Está pendiente de confirmación; revisa la campana para conocer su estado.',
         ]);
     }
 
@@ -123,24 +127,32 @@ class ApiController extends AIController {
         $currentUser = Usuario::current();
         $userId = !empty($currentUser['id']) ? (int) $currentUser['id'] : null;
 
+        if ($tipo === 'ASESORIA' && !$userId) {
+            $this->json(['success' => false, 'message' => 'Inicia sesión para enviar una solicitud desde tu correo registrado.'], 401);
+        }
+
         $nombre = trim((string) ($input['nombre'] ?? ($currentUser['name'] ?? '')));
         $telefono = trim((string) ($input['telefono'] ?? ($currentUser['phone'] ?? '')));
         $correo = strtolower(trim((string) ($input['correo'] ?? ($currentUser['email'] ?? ''))));
+        if ($tipo === 'ASESORIA') $correo = strtolower(trim((string) ($currentUser['email'] ?? '')));
         $horario = trim((string) ($input['horario_preferido'] ?? ''));
         $mensaje = trim((string) ($input['mensaje'] ?? ''));
         $propertyId = !empty($input['id_propiedad']) ? (int) $input['id_propiedad'] : null;
 
+        if ($tipo === 'ASESORIA' && ($mensaje === '' || mb_strlen($mensaje) > 2000)) {
+            $this->json(['success' => false, 'message' => 'Escribe tu consulta (máximo 2000 caracteres).'], 400);
+        }
+
         if (mb_strlen($nombre) < 2) {
             $this->json(['success' => false, 'message' => 'Por favor ingresa tu nombre completo.'], 400);
         }
-        $digits = preg_replace('/\D+/', '', $telefono);
-        if (strlen((string) $digits) < 8) {
-            $this->json(['success' => false, 'message' => 'Ingresa un número telefónico válido (al menos 8 dígitos).'], 400);
+        if (!ContactValidation::phone($telefono)) {
+            $this->json(['success' => false, 'message' => 'Ingresa un número telefónico válido (exactamente 10 dígitos, sin espacios ni lada internacional).'], 400);
         }
-        if ($tipo !== 'ASESORIA' && ($correo === '' || !filter_var($correo, FILTER_VALIDATE_EMAIL))) {
+        if ($tipo !== 'ASESORIA' && ($correo === '' || !ContactValidation::email($correo))) {
             $this->json(['success' => false, 'message' => 'Ingresa un correo electrónico válido para responderte.'], 400);
         }
-        if ($correo !== '' && !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+        if ($correo !== '' && !ContactValidation::email($correo)) {
             $this->json(['success' => false, 'message' => 'El formato del correo electrónico no es válido.'], 400);
         }
 
@@ -158,10 +170,18 @@ class ApiController extends AIController {
             $this->json(['success' => false, 'message' => $result['message']], (int) ($result['code'] ?? 500));
         }
 
+        $emailSent = $tipo === 'ASESORIA' ? (new AdvisorMailer())->send((int) $result['id_solicitud'], [
+            'nombre' => $nombre, 'correo' => $correo, 'telefono' => $telefono,
+            'horario' => $horario, 'mensaje' => $mensaje,
+        ]) : null;
+
         $this->json([
             'success'      => true,
             'id_solicitud' => $result['id_solicitud'],
-            'message'      => 'Solicitud enviada correctamente. Un asesor de INFONATEC se pondrá en contacto contigo.',
+            'email_sent'   => $emailSent,
+            'message'      => $tipo === 'ASESORIA'
+                ? ($emailSent ? 'Solicitud registrada y enviada al correo de atención.' : 'Solicitud registrada. No se pudo enviar el aviso por correo; el equipo puede consultarla en el panel. Para contacto directo, llama al 5667443270.')
+                : 'Solicitud enviada correctamente. Un asesor de INFONATEC se pondrá en contacto contigo.',
         ]);
     }
 
@@ -232,7 +252,7 @@ class ApiController extends AIController {
             'authenticated' => true,
             'unread'        => (int) $notifModel->unreadCount((int) $user['id']),
             'notifications' => array_map(static function (array $n): array {
-                return [
+                return array_merge([
                     'id'               => (int) ($n['id_notificacion'] ?? 0),
                     'id_propiedad'     => (int) ($n['id_propiedad'] ?? 0),
                     'tipo'             => (string) ($n['tipo'] ?? ''),
@@ -240,7 +260,7 @@ class ApiController extends AIController {
                     'leida'            => !empty($n['leida']),
                     'fecha_creacion'   => (string) ($n['fecha_creacion'] ?? ''),
                     'propiedad_titulo' => (string) ($n['propiedad_titulo'] ?? ''),
-                ];
+                ],Notificacion::presentation($n));
             }, $notificaciones),
         ]);
     }

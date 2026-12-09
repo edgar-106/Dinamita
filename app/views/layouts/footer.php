@@ -30,16 +30,16 @@
 
         <div>
             <h4 class="footer-title">AYUDA</h4>
-            <p><a href="<?= BASE_URL ?>#legal">Preguntas frecuentes</a></p>
+            <p><a href="<?= BASE_URL ?>legal">Preguntas frecuentes</a></p>
             <p><a href="<?= BASE_URL ?>asesor">Contacto directo</a></p>
             <p><button type="button" onclick="toggleChat()" style="background:none;border:none;padding:0;color:#657083;font:inherit;font-size:13px;line-height:2;cursor:pointer;text-align:left;">Soporte en chat</button></p>
         </div>
 
         <div>
             <h4 class="footer-title">LEGAL</h4>
-            <p><a href="<?= BASE_URL ?>#legal">Términos y condiciones</a></p>
-            <p><a href="<?= BASE_URL ?>#legal">Política de privacidad</a></p>
-            <p><a href="<?= BASE_URL ?>#legal">Aviso legal</a></p>
+            <p><a href="<?= BASE_URL ?>legal">Términos y condiciones</a></p>
+            <p><a href="<?= BASE_URL ?>legal">Política de privacidad</a></p>
+            <p><a href="<?= BASE_URL ?>legal">Aviso legal</a></p>
         </div>
 
     </div>
@@ -123,7 +123,7 @@
 
             <div class="form-group">
                 <label for="loginEmail">Correo electrónico</label>
-                <input type="email" id="loginEmail" required autocomplete="email">
+                <input type="email" maxlength="150" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" title="Ingresa un correo válido, por ejemplo nombre@dominio.com." id="loginEmail" required autocomplete="email">
             </div>
 
             <div class="form-group">
@@ -181,12 +181,12 @@
 
                 <div class="form-group">
                     <label for="regEmail">Correo</label>
-                    <input type="email" id="regEmail" required autocomplete="email">
+                    <input type="email" maxlength="150" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" title="Ingresa un correo válido, por ejemplo nombre@dominio.com." id="regEmail" required autocomplete="email">
                 </div>
 
                 <div class="form-group">
                     <label for="regPhone">Teléfono</label>
-                    <input type="tel" id="regPhone" required autocomplete="tel">
+                    <input type="tel" inputmode="numeric" pattern="[0-9]{10}" minlength="10" maxlength="10" title="Escribe exactamente 10 dígitos, sin espacios ni lada internacional." id="regPhone" required autocomplete="tel">
                 </div>
 
                 <div class="form-group full">
@@ -242,12 +242,12 @@
 
                 <div class="form-group">
                     <label for="interestPhone">Teléfono</label>
-                    <input type="tel" id="interestPhone" required autocomplete="tel">
+                    <input type="tel" inputmode="numeric" pattern="[0-9]{10}" minlength="10" maxlength="10" title="Escribe exactamente 10 dígitos, sin espacios ni lada internacional." id="interestPhone" required autocomplete="tel">
                 </div>
 
                 <div class="form-group full">
                     <label for="interestEmail">Correo electrónico</label>
-                    <input type="email" id="interestEmail" required autocomplete="email">
+                    <input type="email" maxlength="150" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" title="Ingresa un correo válido, por ejemplo nombre@dominio.com." id="interestEmail" required autocomplete="email">
                 </div>
 
                 <div class="form-group full">
@@ -290,7 +290,7 @@
 
                 <div class="form-group">
                     <label for="apptEmail">Correo electrónico</label>
-                    <input type="email" id="apptEmail" required autocomplete="email">
+                    <input type="email" maxlength="150" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" title="Ingresa un correo válido, por ejemplo nombre@dominio.com." id="apptEmail" required autocomplete="email">
                 </div>
 
                 <div class="form-group">
@@ -305,7 +305,7 @@
 
                 <div class="form-group">
                     <label for="apptPhone">Teléfono</label>
-                    <input type="tel" id="apptPhone" required autocomplete="tel">
+                    <input type="tel" inputmode="numeric" pattern="[0-9]{10}" minlength="10" maxlength="10" title="Escribe exactamente 10 dígitos, sin espacios ni lada internacional." id="apptPhone" required autocomplete="tel">
                 </div>
 
                 <div class="form-group">
@@ -544,7 +544,7 @@
 </script>
 
 <!-- JavaScript Principal -->
-<script src="<?= BASE_URL ?>js/app.js?v=6.7"></script>
+<script src="<?= BASE_URL ?>js/app.js?v=7.3"></script>
 
 </body>
 </html>

@@ -18,17 +18,19 @@ class PublicacionesController extends Controller {
         $error = '';
         $listings = [];
         $favorites = [];
+        $appointments = [];
         try {
             $ownerId = (int) $user['id'];
             $listings = (new Publicacion())->owned($ownerId);
             $favorites = (new Publicacion())->favorites($ownerId);
+            $appointments = (new Cita())->forParticipant($ownerId);
         } catch (Throwable $e) {
             error_log('Error cargando publicaciones: ' . $e->getMessage());
             $error = 'No fue posible cargar tus propiedades. Inténtalo de nuevo más tarde.';
         }
         $flash = $_SESSION['publication_flash'] ?? null;
         unset($_SESSION['publication_flash']);
-        $this->renderView('cuenta/propiedades', ['pageTitle' => 'Mis propiedades | INFONATEC', 'activePage' => 'mis-propiedades', 'owner' => $user, 'listings' => $listings, 'favorites' => $favorites, 'error' => $error, 'flash' => $flash]);
+        $this->renderView('cuenta/propiedades', ['pageTitle' => 'Mis propiedades | INFONATEC', 'activePage' => 'mis-propiedades', 'owner' => $user, 'listings' => $listings, 'favorites' => $favorites, 'appointments'=>$appointments, 'error' => $error, 'flash' => $flash]);
     }
 
     public function edit(string $id): void {

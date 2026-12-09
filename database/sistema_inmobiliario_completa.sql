@@ -165,6 +165,10 @@ CREATE TABLE `cita` (
   `motivo` varchar(255) DEFAULT NULL,
   `observaciones` text DEFAULT NULL,
   `fecha_registro` datetime NOT NULL DEFAULT current_timestamp(),
+  `aceptada_cliente` tinyint(1) NOT NULL DEFAULT 1,
+  `aceptada_propietario` tinyint(1) NOT NULL DEFAULT 0,
+  `version_horario` int unsigned NOT NULL DEFAULT 1,
+  `telefono_contacto` varchar(10) DEFAULT NULL,
   PRIMARY KEY (`id_cita`),
   UNIQUE KEY `uk_cita_propiedad_fecha_hora` (`id_propiedad`, `fecha`, `hora`),
   KEY `idx_cita_usuario` (`id_usuario`),
@@ -338,7 +342,7 @@ INSERT IGNORE INTO `estado_propiedad` (`id_estado`, `nombre`, `descripcion`) VAL
 
 INSERT IGNORE INTO `estado_cita` (`id_estado_cita`, `nombre`, `descripcion`) VALUES
 (1, 'PENDIENTE', 'Cita solicitada pendiente de confirmación'),
-(2, 'CONFIRMADA', 'Cita confirmada por administración'),
+(2, 'CONFIRMADA', 'Horario aceptado por solicitante y propietario'),
 (3, 'REALIZADA', 'Visita realizada'),
 (4, 'CANCELADA', 'Cita cancelada');
 
@@ -453,3 +457,15 @@ INSERT IGNORE INTO `vehiculo` (`id_vehiculo`, `placa`, `tipo`, `marca`, `modelo`
 
 INSERT IGNORE INTO `asignacion_transporte` (`id_asignacion`, `id_propiedad`, `id_vehiculo`, `id_cita`, `fecha_salida`, `fecha_llegada`, `estado`, `observaciones`) VALUES
 (1, 2, 1, 1, DATE_ADD(NOW(), INTERVAL 2 DAY), DATE_ADD(DATE_ADD(NOW(), INTERVAL 2 DAY), INTERVAL 2 HOUR), 'PROGRAMADA', 'Traslado de cliente para visita');
+
+CREATE TABLE IF NOT EXISTS cita_mensaje (
+ id_mensaje INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ id_cita INT UNSIGNED NOT NULL,
+ id_usuario INT UNSIGNED NOT NULL,
+ tipo VARCHAR(20) NOT NULL DEFAULT 'TEXTO',
+ contenido TEXT NOT NULL,
+ fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ INDEX idx_cita_mensaje (id_cita,id_mensaje),
+ FOREIGN KEY (id_cita) REFERENCES cita(id_cita) ON DELETE CASCADE,
+ FOREIGN KEY (id_usuario) REFERENCES usuario(id_usuario) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

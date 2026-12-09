@@ -495,12 +495,12 @@
                     </div>
                     <div class="form-group">
                         <label for="ownerPhone">Teléfono de contacto (10 dígitos)</label>
-                        <input type="tel" id="ownerPhone" placeholder="Ej. 9511234567" required>
+                        <input type="tel" inputmode="numeric" pattern="[0-9]{10}" minlength="10" maxlength="10" title="Escribe exactamente 10 dígitos, sin espacios ni lada internacional." id="ownerPhone" placeholder="Ej. 9511234567" required>
                         <span class="field-error" id="err-ownerPhone" role="alert"></span>
                     </div>
                     <div class="form-group">
                         <label for="ownerEmail">Correo electrónico</label>
-                        <input type="email" id="ownerEmail" placeholder="correo@ejemplo.com" readonly required>
+                        <input type="email" maxlength="150" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" title="Ingresa un correo válido, por ejemplo nombre@dominio.com." id="ownerEmail" placeholder="correo@ejemplo.com" readonly required>
                         <p>El anuncio quedará vinculado a la cuenta con la que iniciaste sesión.</p>
                         <span class="field-error" id="err-ownerEmail" role="alert"></span>
                     </div>
@@ -529,9 +529,7 @@
                     </p>
                     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
                         <a id="publishTourLink" href="<?= BASE_URL ?>mis-propiedades" class="btn-huge" style="text-decoration:none;background:#c9a86a;color:#111827;display:none;">Diseñar recorrido (fotografías)</a>
-                        <a href="<?= BASE_URL ?>explorar" class="btn-huge" style="text-decoration:none;background:#c9a86a;color:#111827;">Ver en Explorar</a>
                         <a href="<?= BASE_URL ?>mis-propiedades" class="btn-huge" style="text-decoration:none;background:#172033;color:white;">Mis propiedades</a>
-                        <a href="<?= BASE_URL ?>" class="btn-huge" style="text-decoration:none;background:#172033;color:white;">Volver al Inicio</a>
                     </div>
                 </div>
             </div>
@@ -666,8 +664,7 @@ function validateSingleField(id) {
             if (val.length < 3) return setFieldError(id, 'err-ownerName', 'Ingresa tu nombre completo.');
             return setFieldError(id, 'err-ownerName', '');
         case 'ownerPhone': {
-            const digits = val.replace(/\D+/g, '');
-            if (digits.length < 10) return setFieldError(id, 'err-ownerPhone', 'Ingresa un teléfono válido de al menos 10 dígitos.');
+            if (!/^[0-9]{10}$/.test(val)) return setFieldError(id, 'err-ownerPhone', 'Ingresa exactamente 10 dígitos, sin espacios ni lada internacional.');
             return setFieldError(id, 'err-ownerPhone', '');
         }
         case 'ownerEmail': {

@@ -62,7 +62,7 @@ if (!empty($currentUser['id'])) {
     </script>
 
     <!-- CSS Principal -->
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/styles.css?v=6.8">
+    <link rel="stylesheet" href="<?= BASE_URL ?>css/styles.css?v=7.3">
 </head>
 
 <body class="page-<?= htmlspecialchars($activePage ?? 'public', ENT_QUOTES, 'UTF-8') ?>">
@@ -125,7 +125,7 @@ if (!empty($currentUser['id'])) {
     <a href="<?= BASE_URL ?>vender">Vender</a>
     <?php if ($safeUser): ?><a href="<?= BASE_URL ?>mis-propiedades">Mis propiedades</a><?php endif; ?>
     <a href="<?= BASE_URL ?>asesor">Asesor</a>
-    <a href="<?= BASE_URL ?>#legal">Legal</a>
+    <a href="<?= BASE_URL ?>legal">Legal</a>
     <?php if (!empty($adminNavUser)): ?>
     <a href="<?= BASE_URL ?>admin">Administración</a>
     <?php endif; ?>
@@ -159,7 +159,7 @@ if (!empty($currentUser['id'])) {
         <li><a href="<?= BASE_URL ?>vender" class="<?= ($activePage ?? '') === 'vender' ? 'nav-link-active' : '' ?>">Vender</a></li>
         <?php if ($safeUser): ?><li><a href="<?= BASE_URL ?>mis-propiedades" class="<?= ($activePage ?? '') === 'mis-propiedades' ? 'nav-link-active' : '' ?>">Mis propiedades</a></li><?php endif; ?>
         <li><a href="<?= BASE_URL ?>asesor" class="<?= ($activePage ?? '') === 'asesor' ? 'nav-link-active' : '' ?>">Asesor</a></li>
-        <li><a href="<?= BASE_URL ?>#legal">Legal</a></li>
+        <li><a href="<?= BASE_URL ?>legal">Legal</a></li>
         <?php if (!empty($adminNavUser)): ?>
         <li><a href="<?= BASE_URL ?>admin" class="<?= ($activePage ?? '') === 'admin' ? 'nav-link-active' : '' ?>">Administración</a></li>
         <?php endif; ?>
@@ -184,17 +184,20 @@ if (!empty($currentUser['id'])) {
                 <div class="nav-notifications-panel" id="navNotificationsPanel" hidden>
                     <div class="nav-notifications-header">
                         <span class="nav-notifications-title">Notificaciones</span>
-                        <button type="button" class="nav-notifications-clear" id="navNotificationsClear" <?= $unreadNotifications > 0 ? '' : 'disabled' ?>>Marcar leídas</button>
+                        <button type="button" class="nav-notifications-clear" id="navNotificationsClear" <?= $unreadNotifications > 0 ? '' : 'disabled' ?>>Limpiar avisos</button>
                     </div>
                     <ul class="nav-notifications-list" id="navNotificationsList">
                         <?php if (empty($notifications)): ?>
-                            <li class="nav-notifications-empty">No tienes notificaciones nuevas.</li>
+                            <li class="nav-notifications-empty"><strong>Todo al día</strong><span>No tienes avisos pendientes.</span></li>
                         <?php else: ?>
-                            <?php foreach ($notifications as $notification): ?>
+                            <?php foreach ($notifications as $notification): $notice=Notificacion::presentation($notification); ?>
                             <li class="nav-notification-item <?= empty($notification['leida']) ? 'is-unread' : 'is-read' ?>" data-notification-id="<?= (int) ($notification['id_notificacion'] ?? 0) ?>">
-                                <a class="nav-notification-link" href="<?= BASE_URL ?>mis-propiedades?tab=favoritos#favorito-<?= (int) ($notification['id_propiedad'] ?? 0) ?>">
-                                    <span class="nav-notification-message"><?= htmlspecialchars((string) ($notification['mensaje'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
-                                    <span class="nav-notification-time"><?= htmlspecialchars((string) date('d/m/Y H:i', strtotime((string) ($notification['fecha_creacion'] ?? 'now'))), ENT_QUOTES, 'UTF-8') ?></span>
+                                <a class="nav-notification-link" href="<?= BASE_URL ?><?= htmlspecialchars($notice['url'],ENT_QUOTES,'UTF-8') ?>" data-tone="<?= $notice['tone'] ?>">
+                                    <span class="nav-notification-icon" aria-hidden="true"><?= $notice['icon'] ?></span>
+                                    <span class="nav-notification-copy"><strong class="nav-notification-title"><?= $notice['title'] ?></strong>
+                                    <span class="nav-notification-property"><?= htmlspecialchars((string)($notification['propiedad_titulo']??''),ENT_QUOTES,'UTF-8') ?></span>
+                                    <span class="nav-notification-detail"><?= htmlspecialchars($notice['detail'],ENT_QUOTES,'UTF-8') ?></span>
+                                    <span class="nav-notification-meta"><span><?= $notice['action'] ?> ↗</span><time><?= htmlspecialchars(date('d/m H:i',strtotime($notification['fecha_creacion'])),ENT_QUOTES,'UTF-8') ?></time></span></span>
                                 </a>
                             </li>
                             <?php endforeach; ?>

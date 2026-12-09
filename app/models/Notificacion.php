@@ -6,6 +6,61 @@
  * que los usuarios guardaron como favoritos.
  */
 class Notificacion extends Model {
+    /** Presentación breve, común al HTML inicial y a la actualización de la campana. */
+    public static function presentation(array $n): array {
+        $type=(string)($n['tipo']??'');
+        $styles=[
+            'CITA_MENSAJE'=>['Mensaje nuevo','Abre la conversación para responder.','message','✉'],
+            'CITA_PENDIENTE'=>['Horario por acordar','Revisa la propuesta de tu visita.','appointment','◷'],
+            'CITA_CONFIRMADA'=>['Visita confirmada','Ambos aceptaron el horario.','confirmed','✓'],
+            'CITA_CANCELADA'=>['Cita cancelada','Consulta los detalles de la cita.','cancelled','×'],
+            'CITA_REALIZADA'=>['Visita realizada','Tu cita se marcó como realizada.','confirmed','✓'],
+            'PROPIEDAD_ACTUALIZADA'=>['Anuncio actualizado','Una propiedad favorita tiene cambios.','property','↻'],
+            'PROPIEDAD_RETIRADA'=>['Anuncio retirado','La propiedad ya no está en el catálogo.','cancelled','−'],
+            'PROPIEDAD_COMPRAR'=>['Disponibilidad actualizada','Revisa el estado de tu propiedad favorita.','property','⌂'],
+        ];
+        [$title,$detail,$tone,$icon]=$styles[$type]??['Nueva actualización','Consulta los detalles de esta propiedad.','property','•'];
+        $isAppointment=str_starts_with($type,'CITA_');
+        $route='explorar?prop='.(int)($n['id_propiedad']??0);
+        if($isAppointment){
+            $route='mis-propiedades?tab=citas';
+            if(preg_match('/cita #([0-9]+)/iu',(string)($n['mensaje']??''),$match))$route.='#cita-'.$match[1];
+            if($type!=='CITA_MENSAJE'&&preg_match('/el ([0-9]{2}\/[0-9]{2}\/[0-9]{4}) a las ([0-9]{2}):([0-9]{2})/u',(string)($n['mensaje']??''),$date)){
+                $h=(int)$date[2];$detail=$date[1].' · '.($h%12?:12).':'.$date[3].($h<12?' a. m.':' p. m.');
+            }
+        }
+        return ['title'=>$title,'detail'=>$detail,'tone'=>$tone,'icon'=>$icon,'url'=>$route,'action'=>$isAppointment?'Ver conversación':'Ver propiedad'];
+    }
+    /** Avisos de cita para el solicitante y el propietario, sin duplicarlos. */
+    public function notifyAppointment(int $appointmentId): int {
+        if ($this->db === null) return 0;
+        $stmt = $this->db->prepare('SELECT c.id_usuario, c.id_propiedad, c.fecha, c.hora,c.version_horario,
+            c.aceptada_cliente,c.aceptada_propietario,u.nombre solicitante,
+            e.nombre AS estado, p.titulo, p.id_propietario
+            FROM cita c JOIN estado_cita e ON e.id_estado_cita=c.id_estado_cita
+            JOIN usuario u ON u.id_usuario=c.id_usuario
+            JOIN propiedad p ON p.id_propiedad=c.id_propiedad WHERE c.id_cita=?');
+        $stmt->execute([$appointmentId]);
+        $cita = $stmt->fetch();
+        if (!$cita) return 0;
+        $title = mb_substr($cita['titulo'], 0, 80);
+        $when = date('d/m/Y', strtotime($cita['fecha'])) . ' a las ' . substr($cita['hora'], 0, 5);
+        $messages = [(int) $cita['id_usuario'] => "Tu cita #$appointmentId para $title el $when está {$cita['estado']}."];
+        $owner = (int) ($cita['id_propietario'] ?? 0);
+        if ($owner > 0 && $owner !== (int) $cita['id_usuario']) {
+            $messages[$owner] = mb_substr($cita['solicitante'],0,35) . " solicitó cita #$appointmentId para $title el $when. Estado: {$cita['estado']}.";
+        }
+        $insert = $this->db->prepare('INSERT INTO notificacion (id_usuario,id_propiedad,tipo,mensaje,leida)
+            SELECT ?,?,?,?,0 WHERE NOT EXISTS (SELECT 1 FROM notificacion WHERE id_usuario=? AND tipo=? AND mensaje=?)');
+        $count = 0;
+        $type = 'CITA_' . $cita['estado'];
+        foreach ($messages as $userId => $message) {
+            $message .= " Revisa la propuesta {$cita['version_horario']} en Mis citas.";
+            $insert->execute([$userId,$cita['id_propiedad'],$type,$message,$userId,$type,$message]);
+            $count += $insert->rowCount();
+        }
+        return $count;
+    }
 
     /**
      * Crea una notificación para cada usuario que tiene la propiedad como favorito.
@@ -54,7 +109,7 @@ class Notificacion extends Model {
                         p.titulo AS propiedad_titulo
                  FROM notificacion n
                  LEFT JOIN propiedad p ON p.id_propiedad = n.id_propiedad
-                 WHERE n.id_usuario = ?
+                 WHERE n.id_usuario = ? AND n.leida = 0
                  ORDER BY n.fecha_creacion DESC, n.id_notificacion DESC
                  LIMIT ?'
             );

@@ -24,8 +24,8 @@ class ContactController extends Controller {
         $schedule = trim((string) ($input['schedule'] ?? ($input['horario_preferido'] ?? '')));
         $propertyId = (int) ($input['property_id'] ?? ($input['id_propiedad'] ?? 0));
 
-        if ($name === '' || $phone === '' || ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL))) {
-            $this->json(['success' => false, 'message' => 'Revisa el nombre, teléfono y correo.'], 400);
+        if ($name === '' || !ContactValidation::phone($phone) || ($email !== '' && !ContactValidation::email($email))) {
+            $this->json(['success' => false, 'message' => 'Revisa el nombre, el formato del correo y el teléfono de exactamente 10 dígitos.'], 400);
         }
 
         $currentUser = Usuario::current();
@@ -63,10 +63,14 @@ class ContactController extends Controller {
         $phone = trim((string) ($input['phone'] ?? ($input['telefono'] ?? '')));
         $propertyId = (int) ($input['property_id'] ?? ($input['id_propiedad'] ?? 0));
         $contact = trim((string) ($input['contact'] ?? ($input['medio_contacto'] ?? 'TELÉFONO')));
+        $email = trim((string) ($input['email'] ?? ($input['correo'] ?? ($user['email'] ?? ''))));
+        if (!ContactValidation::email($email)) {
+            $this->json(['success' => false, 'message' => 'Ingresa un correo electrónico válido.'], 400);
+        }
 
         $when = DateTimeImmutable::createFromFormat('!Y-m-d H:i', "$date $time");
-        if (!$when || $when->format('Y-m-d H:i') !== "$date $time" || $when <= new DateTimeImmutable() || $phone === '' || $propertyId <= 0) {
-            $this->json(['success' => false, 'message' => 'Selecciona una propiedad, una fecha futura y tu teléfono.'], 400);
+        if (!$when || $when->format('Y-m-d H:i') !== "$date $time" || $when <= new DateTimeImmutable() || !ContactValidation::phone($phone) || $propertyId <= 0) {
+            $this->json(['success' => false, 'message' => 'Selecciona una propiedad, una fecha futura y un teléfono de exactamente 10 dígitos.'], 400);
         }
 
         $result = (new Cita())->create(
