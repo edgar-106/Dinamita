@@ -12,6 +12,9 @@ Options -Indexes
     RewriteEngine On
 
     # Bloquear acceso directo por HTTP a código fuente, esquemas, almacenamiento privado y configuración
-    RewriteRule ^(app|database|scripts|legacy|storage)(/.*)?$ - [F,L]
-    RewriteRule ^(composer\.json|README\.md|\.env.*|\.gitignore)$ - [F,L]
+    RewriteRule ^(app|database|scripts|legacy|storage)(/.*)?$ - [NC,F,L]
+    RewriteRule ^(composer\.json|README\.md|\.env.*|\.gitignore)$ - [NC,F,L]
+
+    # Bloquear el repositorio Git (historial, configuracion y codigo fuente)
+    RewriteRule (^|/)\.git(/|$) - [NC,F,L]
 </IfModule>

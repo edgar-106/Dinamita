@@ -250,6 +250,9 @@ class AdminController extends Controller {
         $fechaSalida = trim((string) ($_POST['fecha_salida'] ?? ''));
         $fechaLlegada = trim((string) ($_POST['fecha_llegada'] ?? ''));
         $estado = strtoupper(trim((string) ($_POST['estado'] ?? 'PROGRAMADA')));
+        if (!in_array($estado, ['PROGRAMADA', 'EN_CAMINO', 'COMPLETADA', 'CANCELADA'], true)) {
+            $this->json(['success' => false, 'message' => 'Estado de asignación no permitido.'], 400);
+        }
         $obs = trim((string) ($_POST['observaciones'] ?? ''));
 
         if ($idProp <= 0 || $idVeh <= 0 || $fechaSalida === '' || $fechaLlegada === '') {

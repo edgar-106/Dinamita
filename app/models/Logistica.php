@@ -75,6 +75,12 @@ class Logistica extends Model {
             return ['success' => false, 'code' => 500, 'message' => 'Sin conexión con la base de datos.'];
         }
         try {
+            $dup = $this->db->prepare('SELECT 1 FROM vehiculo WHERE placa = ? LIMIT 1');
+            $dup->execute([$placa]);
+            if ($dup->fetchColumn()) {
+                return ['success' => false, 'code' => 409, 'message' => 'Ya existe un vehículo registrado con esa placa.'];
+            }
+
             $ins = $this->db->prepare(
                 'INSERT INTO vehiculo (placa, tipo, marca, modelo, capacidad, estado, observaciones) VALUES (?, ?, ?, ?, ?, ?, ?)'
             );
@@ -119,6 +125,30 @@ class Logistica extends Model {
             return ['success' => false, 'code' => 500, 'message' => 'Sin conexión con la base de datos.'];
         }
         try {
+            $salida = strtotime($fechaSalida);
+            $llegada = strtotime($fechaLlegada);
+            if ($salida === false || $llegada === false) {
+                return ['success' => false, 'code' => 400, 'message' => 'Las fechas de salida y llegada no son válidas.'];
+            }
+            if ($llegada < $salida) {
+                return ['success' => false, 'code' => 400, 'message' => 'La llegada no puede ser anterior a la salida.'];
+            }
+
+            $checks = [
+                ['SELECT 1 FROM propiedad WHERE id_propiedad = ? LIMIT 1', $idProp, 'La propiedad no existe.'],
+                ['SELECT 1 FROM vehiculo WHERE id_vehiculo = ? LIMIT 1', $idVeh, 'Vehículo no encontrado.'],
+            ];
+            if ($idCita !== null) {
+                $checks[] = ['SELECT 1 FROM cita WHERE id_cita = ? LIMIT 1', $idCita, 'La cita indicada no existe.'];
+            }
+            foreach ($checks as [$sql, $value, $message]) {
+                $chk = $this->db->prepare($sql);
+                $chk->execute([$value]);
+                if (!$chk->fetchColumn()) {
+                    return ['success' => false, 'code' => 404, 'message' => $message];
+                }
+            }
+
             $ins = $this->db->prepare(
                 'INSERT INTO asignacion_transporte (id_propiedad, id_vehiculo, id_cita, fecha_salida, fecha_llegada, estado, observaciones)
                  VALUES (?, ?, ?, ?, ?, ?, ?)'

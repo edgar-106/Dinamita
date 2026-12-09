@@ -30,9 +30,12 @@ if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.use_only_cookies', '1');
     ini_set('session.cookie_httponly', '1');
 
+    // Nombre propio y ruta '/' para que la cookie sea la misma aunque la URL
+    // se escriba con distintas mayúsculas (Bienes raices / BIENES RAICES).
+    session_name('INFONATEC_SID');
     session_set_cookie_params([
         'lifetime' => 0,
-        'path'     => $encodedBasePath,
+        'path'     => '/',
         'secure'   => $isHttps,
         'httponly' => true,
         'samesite' => 'Lax',

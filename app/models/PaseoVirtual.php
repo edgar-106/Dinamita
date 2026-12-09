@@ -46,6 +46,12 @@ class PaseoVirtual extends Model {
             return ['success' => false, 'code' => 500, 'message' => 'Sin conexión con la base de datos.'];
         }
         try {
+            $prop = $this->db->prepare('SELECT 1 FROM propiedad WHERE id_propiedad = ? LIMIT 1');
+            $prop->execute([$propertyId]);
+            if (!$prop->fetchColumn()) {
+                return ['success' => false, 'code' => 404, 'message' => 'La propiedad seleccionada no existe.'];
+            }
+
             $exists = $this->db->prepare('SELECT id_paseo FROM paseo_virtual WHERE id_propiedad = ? LIMIT 1');
             $exists->execute([$propertyId]);
             if ($exists->fetchColumn()) {
