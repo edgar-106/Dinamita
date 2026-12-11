@@ -15,14 +15,14 @@ if (!defined('AI_API_KEY')) {
     define('AI_API_KEY', $apiKey);
 }
 
-// Modelo a utilizar (Gemini 1.5 Flash es el más veloz y ligero)
+// Modelo a utilizar (Gemini 2.5 Flash: vigente, rápido y económico)
 if (!defined('AI_MODEL')) {
-    define('AI_MODEL', env('AI_MODEL', 'gemini-1.5-flash'));
+    define('AI_MODEL', env('AI_MODEL', 'gemini-2.5-flash'));
 }
 
 // Tiempo de espera máximo en segundos para evitar que la interfaz se quede esperando
 if (!defined('AI_TIMEOUT_SECONDS')) {
-    define('AI_TIMEOUT_SECONDS', 6);
+    define('AI_TIMEOUT_SECONDS', max(3, (int) env('AI_TIMEOUT_SECONDS', '20')));
 }
 
 // Mensaje del sistema con la personalidad y rol del Asistente

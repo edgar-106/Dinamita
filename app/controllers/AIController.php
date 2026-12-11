@@ -50,7 +50,7 @@ class AIController extends Controller {
             }
         }
 
-        $localResponse = $this->localExpertEngine($userMessage, $properties);
+        $localResponse = $this->localExpertEngine($userMessage, $properties, $history);
         $replyText = $localResponse['reply'];
 
         $this->saveChatHistory(array_merge($history, [
@@ -100,7 +100,7 @@ class AIController extends Controller {
             }
         }
         if ($reply === null) {
-            $localResponse = $this->localExpertEngine($userMessage, $properties);
+            $localResponse = $this->localExpertEngine($userMessage, $properties, $history);
             $reply = $localResponse['reply'];
             $engine = 'local_expert';
             $related = $localResponse['related'] ?? [];
@@ -331,11 +331,13 @@ class AIController extends Controller {
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
         curl_setopt($ch, CURLOPT_TIMEOUT, AI_TIMEOUT_SECONDS);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $verifySsl);
 
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlError = curl_error($ch);
         curl_close($ch);
 
         if ($httpCode >= 200 && $httpCode < 300 && $response) {
@@ -344,6 +346,17 @@ class AIController extends Controller {
                 return trim($data['candidates'][0]['content']['parts'][0]['text']);
             }
         }
+
+        // Registrar el fallo (sin incluir la URL, que contiene la clave de API)
+        // para poder diagnosticar cuotas, claves o modelos inexistentes.
+        $detail = '';
+        if (is_string($response) && $response !== '') {
+            $decoded = json_decode($response, true);
+            $detail = (string) ($decoded['error']['message'] ?? '');
+        }
+        error_log('IA: fallo del proveedor HTTP ' . $httpCode
+            . ($curlError !== '' ? ' (' . $curlError . ')' : '')
+            . ($detail !== '' ? ' - ' . mb_substr($detail, 0, 180) : ''));
 
         return null;
     }
@@ -355,7 +368,7 @@ class AIController extends Controller {
         ]);
     }
 
-    private function localExpertEngine(string $query, array $properties): array {
+    private function localExpertEngine(string $query, array $properties, array $history = []): array {
         $q = $this->normalizeSearchText($query);
 
         if (preg_match('/^(hola|hey|saludos|buenas|buenos dias|buenas tardes|buenas noches)\b/', $q) && mb_strlen(trim($query)) <= 60) {
@@ -373,15 +386,38 @@ class AIController extends Controller {
         }
 
         // Preguntas sobre una propiedad concreta del catálogo (precio, ubicación, detalles...).
-        $mentioned = $this->findPropertyMention($q, $properties);
+        // Un seguimiento corto ("¿y cuánto mide?") hereda la propiedad de la pregunta anterior.
+        $mentionQuery = $q;
+        if ($this->isFollowUp($q) && !$this->mentionsOperation($q)) {
+            $previous = $this->previousUserMessage($history, $query);
+            if ($previous !== null) {
+                $mentionQuery = $this->normalizeSearchText($previous . ' ' . $query);
+            }
+        }
+        $mentioned = $this->findPropertyMention($mentionQuery, $properties);
         if ($mentioned !== null) {
             return $this->describeProperty($mentioned, $this->detectPropertyIntent($q));
         }
 
         // Recomendaciones filtradas por operación, tipo, zona y presupuesto.
         $recommendation = $this->recommendProperties($q, $properties);
+        if ($recommendation === null && $this->isFollowUp($q)) {
+            $previous = $this->previousUserMessage($history, $query);
+            if ($previous !== null) {
+                $recommendation = $this->recommendProperties($this->normalizeSearchText($previous . ' ' . $query), $properties);
+            }
+        }
         if ($recommendation !== null) {
             return $recommendation;
+        }
+
+        // Los listados por tipo heredan el contexto de un seguimiento ("¿y en renta?").
+        $listQuery = $q;
+        if ($this->isFollowUp($q)) {
+            $previous = $this->previousUserMessage($history, $query);
+            if ($previous !== null) {
+                $listQuery = $this->normalizeSearchText($previous . ' ' . $query);
+            }
         }
 
         if (str_contains($q, '3d') || str_contains($q, '360') || str_contains($q, 'recorrido') || str_contains($q, 'tour') || str_contains($q, 'virtual')) {
@@ -437,37 +473,67 @@ class AIController extends Controller {
             }
         }
 
-        if (str_contains($q, 'terreno') || str_contains($q, 'lote')) {
-            $terrenos = array_filter($properties, fn($p) => $p['type'] === 'terreno');
-            $reply = "Tenemos estas opciones en terrenos y lotes:\n";
-            $ids = [];
-            foreach ($terrenos as $t) {
-                $reply .= "• **{$t['title']}** ({$t['location']}) — {$t['price']}\n";
-                $ids[] = (int) $t['id'];
-            }
-            return ['reply' => $reply, 'related' => array_slice($ids, 0, 4)];
+        if (str_contains($listQuery, 'terreno') || str_contains($listQuery, 'lote') || str_contains($listQuery, 'predio')) {
+            $operation = $this->detectOperationIntent($listQuery);
+            $sameType = array_values(array_filter($properties, fn($p) => ($p['type'] ?? '') === 'terreno'));
+            $matches = $operation === null
+                ? $sameType
+                : array_values(array_filter($sameType, fn($p) => ($p['operation'] ?? '') === $operation));
+            $suffix = $operation === 'rentar' ? ' en renta' : ($operation === 'comprar' ? ' en venta' : '');
+            return $this->listingReply(
+                $matches,
+                $sameType,
+                "Estas son las opciones{$suffix} en **terrenos y lotes**:",
+                "Ahora mismo no tenemos **terrenos{$suffix}** disponibles."
+            );
         }
 
-        if (str_contains($q, 'casa') || str_contains($q, 'residencia') || str_contains($q, 'villa')) {
-            $casas = array_filter($properties, fn($p) => $p['type'] === 'casa');
-            $reply = "Aquí tienes nuestras casas disponibles:\n";
-            $ids = [];
-            foreach ($casas as $c) {
-                $reply .= "• **{$c['title']}** ({$c['location']}) — {$c['price']}\n";
-                $ids[] = (int) $c['id'];
-            }
-            return ['reply' => $reply, 'related' => array_slice($ids, 0, 4)];
+        if (str_contains($listQuery, 'casa') || str_contains($listQuery, 'residencia') || str_contains($listQuery, 'villa')) {
+            $operation = $this->detectOperationIntent($listQuery);
+            $sameType = array_values(array_filter($properties, fn($p) => ($p['type'] ?? '') === 'casa'));
+            $matches = $operation === null
+                ? $sameType
+                : array_values(array_filter($sameType, fn($p) => ($p['operation'] ?? '') === $operation));
+            $suffix = $operation === 'rentar' ? ' en renta' : ($operation === 'comprar' ? ' en venta' : '');
+            return $this->listingReply(
+                $matches,
+                $sameType,
+                "Estas son las opciones{$suffix} de **casas**:",
+                "Ahora mismo no tenemos **casas{$suffix}** disponibles."
+            );
         }
 
-        if (str_contains($q, 'renta') || str_contains($q, 'rentar') || str_contains($q, 'departamento') || str_contains($q, 'loft') || str_contains($q, 'penthouse') || str_contains($q, 'estudio')) {
-            $deptos = array_filter($properties, fn($p) => $p['operation'] === 'rentar' || $p['type'] === 'departamento');
-            $reply = "Opciones en renta y departamentos disponibles:\n";
-            $ids = [];
-            foreach ($deptos as $d) {
-                $reply .= "• **{$d['title']}** ({$d['location']}) — {$d['price']}\n";
-                $ids[] = (int) $d['id'];
+        if (str_contains($listQuery, 'renta') || str_contains($listQuery, 'rentar') || str_contains($listQuery, 'departamento') || str_contains($listQuery, 'loft') || str_contains($listQuery, 'penthouse') || str_contains($listQuery, 'estudio')) {
+            $operation = $this->detectOperationIntent($listQuery);
+            $deptos = array_values(array_filter($properties, fn($p) => ($p['type'] ?? '') === 'departamento'));
+            if ($operation === 'comprar') {
+                $matches = array_values(array_filter($deptos, fn($p) => ($p['operation'] ?? '') === 'comprar'));
+                return $this->listingReply(
+                    $matches,
+                    $deptos,
+                    'Estas son las opciones en **venta de departamentos**:',
+                    'Ahora mismo no tenemos **departamentos en venta** disponibles.'
+                );
             }
-            return ['reply' => $reply, 'related' => array_slice($ids, 0, 4)];
+            if ($operation === 'rentar') {
+                $renta = array_values(array_filter($properties, fn($p) => ($p['operation'] ?? '') === 'rentar'));
+                return $this->listingReply(
+                    $renta,
+                    $deptos,
+                    'Estas son las opciones **en renta**:',
+                    'Ahora mismo no tenemos **inmuebles en renta** disponibles.'
+                );
+            }
+            $rentaYDeptos = array_values(array_filter(
+                $properties,
+                fn($p) => ($p['operation'] ?? '') === 'rentar' || ($p['type'] ?? '') === 'departamento'
+            ));
+            return $this->listingReply(
+                $rentaYDeptos,
+                $deptos,
+                'Estas son nuestras opciones **en renta y departamentos**:',
+                'Ahora mismo no tenemos **departamentos ni inmuebles en renta** disponibles.'
+            );
         }
 
         if (str_contains($q, 'cita') || str_contains($q, 'contacto') || str_contains($q, 'horario') || str_contains($q, 'asesor')) {
@@ -481,6 +547,103 @@ class AIController extends Controller {
             'reply' => "Puedo ayudarte a encontrar el inmueble adecuado. Indícame si buscas **compra** o **renta**, la **ciudad/zona** y el tipo de propiedad (**casa, departamento o terreno**).\n\nTambién puedes explorar:\n• 🏡 Casas, departamentos y terrenos con galería completa.\n• 🕶️ Recorridos virtuales 360° y galería estática accesible.\n• 💳 Información legal y opciones de pago abiertas en cada ficha.",
             'related' => [],
         ];
+    }
+
+    /**
+     * Genera un listado de propiedades y avisa cuando no hay coincidencias.
+     */
+    private function listingReply(array $matches, array $fallback, string $intro, string $emptyMessage): array {
+        if (!empty($matches)) {
+            $reply = $intro . "\n";
+            $ids = [];
+            foreach ($matches as $property) {
+                if (count($ids) >= 4) {
+                    break;
+                }
+                $reply .= "\n• **{$property['title']}** ({$property['location']}) — {$property['price']}";
+                $ids[] = (int) $property['id'];
+            }
+            $pending = count($matches) - count($ids);
+            if ($pending > 0) {
+                $reply .= "\n\nHay {$pending} opción(es) más en **Explorar**.";
+            }
+            $reply .= "\n\nHaz clic en **Ver Ficha** para ver galería, detalles y agendar visita.";
+            return ['reply' => $reply, 'related' => $ids];
+        }
+
+        $reply = $emptyMessage;
+        if (!empty($fallback)) {
+            $reply .= " Estas son las opciones del mismo tipo que sí tenemos:\n";
+            $ids = [];
+            foreach ($fallback as $property) {
+                if (count($ids) >= 3) {
+                    break;
+                }
+                $reply .= "\n• **{$property['title']}** ({$property['location']}) — {$property['price']}";
+                $ids[] = (int) $property['id'];
+            }
+            $reply .= "\n\n¿Te interesa alguna? Puedo darte más detalles.";
+            return ['reply' => $reply, 'related' => $ids];
+        }
+
+        $reply .= ' Revisa el catálogo completo en **Explorar** o pregúntame por otra zona o tipo de inmueble.';
+        return ['reply' => $reply, 'related' => []];
+    }
+
+    /**
+     * Detecta seguimientos cortos ("¿y cuánto mide?", "¿y en renta?").
+     */
+    private function isFollowUp(string $q): bool {
+        if ($q === '' || mb_strlen($q) > 45) {
+            return false;
+        }
+        if (preg_match('/^(que es|quien|como funciona|que significa|informacion|ayuda|soporte|telefono)\b/u', $q)) {
+            return false;
+        }
+        if (preg_match('/^(y|e|tambien|entonces|ok|vale|ademas|otra|otro|y si|que tal|hay)\b/u', $q)) {
+            return true;
+        }
+        $hasNewCriteria = preg_match('/\b(casa|residencia|villa|terreno|lote|predio|departamento|depto|depa|loft|penthouse|estudio|renta|rentar|alquilar|compra|comprar|venta|vender|monterrey|apodaca|merida|yucatan|queretaro|cancun|cdmx|polanco|condesa|roma|santa fe|cuajimalpa|cuauhtemoc|norte|valle)\b/u', $q);
+        return !$hasNewCriteria;
+    }
+
+    /**
+     * Indica si el texto menciona una operación (compra/renta).
+     */
+    private function mentionsOperation(string $q): bool {
+        return (bool) preg_match('/\b(renta|rentar|alquilar|alquiler|arrendar|mensual|compra|comprar|venta|vender|adquirir)\b/u', $q);
+    }
+
+    /**
+     * Extrae la operación buscada: 'rentar', 'comprar' o null.
+     */
+    private function detectOperationIntent(string $q): ?string {
+        if (preg_match('/\b(renta|rentar|alquilar|alquiler|arrendar|mensual)\b/u', $q)) {
+            return 'rentar';
+        }
+        if (preg_match('/\b(compra|comprar|venta|vender|adquirir)\b/u', $q)) {
+            return 'comprar';
+        }
+        return null;
+    }
+
+    /**
+     * Devuelve el último mensaje del usuario distinto al actual.
+     */
+    private function previousUserMessage(array $history, string $current): ?string {
+        $current = trim($current);
+        for ($i = count($history) - 1; $i >= 0; $i--) {
+            $message = $history[$i];
+            if (!is_array($message) || ($message['role'] ?? '') !== 'user') {
+                continue;
+            }
+            $content = trim((string) ($message['content'] ?? ''));
+            if ($content === '' || $content === $current) {
+                continue;
+            }
+            return $content;
+        }
+        return null;
     }
 
     /**
@@ -599,6 +762,9 @@ class AIController extends Controller {
      * Determina qué aspecto de la propiedad le interesa al usuario.
      */
     private function detectPropertyIntent(string $q): string {
+        if (preg_match('/\b(mide|miden|metros|m2|superficie)\b/u', $q)) {
+            return 'detalles';
+        }
         $intents = [
             'precio' => ['precio', 'cuesta', 'costo', 'cuanto', 'valor', 'vale', 'barato', 'caro', 'cotizacion'],
             'ubicacion' => ['donde', 'ubicacion', 'ubicad', 'zona', 'direccion', 'colonia', 'ciudad', 'llegar', 'mapa'],
@@ -837,7 +1003,14 @@ class AIController extends Controller {
         }
         if (empty($withinBudget)) {
             $adjusted = 'filtros';
-            $withinBudget = $properties;
+            $relaxed = [];
+            if ($type !== null) {
+                $relaxed = array_values(array_filter($properties, fn($property) => ($property['type'] ?? '') === $type));
+            }
+            if (empty($relaxed) && $operation !== null) {
+                $relaxed = array_values(array_filter($properties, fn($property) => ($property['operation'] ?? '') === $operation));
+            }
+            $withinBudget = !empty($relaxed) ? $relaxed : $properties;
         }
 
         usort($withinBudget, function (array $a, array $b) use ($favorites, $adjusted, $budget): int {

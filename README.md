@@ -53,7 +53,9 @@ Edita `.env` con tus valores locales o de producción:
 | `ADMIN_EMAIL` | `123@gmail.com` | Correo autorizado para acceder al panel `/admin`. |
 | `AI_PROVIDER` | `gemini` o `local` | Motor del asistente (`gemini` con fallback automático a `local`). |
 | `GEMINI_API_KEY` | *(opcional)* | Clave de Google Gemini. Si se deja vacía, funciona el motor local integrado. |
-| `AI_MODEL` | `gemini-1.5-flash` | Modelo usado cuando `AI_PROVIDER=gemini` y hay clave configurada. |
+| `AI_MODEL` | `gemini-2.5-flash` | Modelo usado cuando `AI_PROVIDER=gemini` y hay clave configurada. |
+| `AI_TIMEOUT_SECONDS` | `20` | Tiempo máximo de espera para el proveedor externo (mínimo 3). |
+| `PROPERTY_MOCK_FALLBACK` | `false` | Si es `true`, usa el catálogo de ejemplo cuando falla la base de datos. No usar en producción. |
 
 > **Importante:** El archivo `.env` está excluido en `.gitignore` para no exponer credenciales. Nunca lo subas al repositorio.
 

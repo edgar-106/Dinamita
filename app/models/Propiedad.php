@@ -167,8 +167,12 @@ class Propiedad extends Model {
             }
         }
 
-        // Fallback con rutas resueltas
-        return array_map(fn(array $item) => $this->normalizeMockProperty($item), self::$mockProperties);
+        // Sin base de datos no se inventan propiedades: el catálogo de ejemplo solo
+        // se usa si se habilita explícitamente (demostraciones locales, nunca producción).
+        if (filter_var(env('PROPERTY_MOCK_FALLBACK', 'false'), FILTER_VALIDATE_BOOLEAN)) {
+            return array_map(fn(array $item) => $this->normalizeMockProperty($item), self::$mockProperties);
+        }
+        return [];
     }
 
     /**
