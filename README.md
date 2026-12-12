@@ -146,6 +146,8 @@ Registradas en [`public/index.php`](public/index.php):
 - `POST /api/ai/generate-description` — Redacción asistida de descripciones para el paso de publicación.
 - `GET /api/ai/status` — Estado y proveedor activo del módulo IA.
 
+> El chat y la redacción están limitados por IP a **20 y 10 solicitudes por minuto** respectivamente (respuesta `429` con `Retry-After`). Con clave de Gemini configurada, el streaming se reenvía en vivo; sin clave, el motor local responde igualmente por SSE. El catálogo enviado al modelo se sanea y se marca como datos para reducir inyecciones de instrucciones.
+
 ### Autenticación y panel administrativo
 - `POST /auth/login`, `POST /auth/register`, `POST/GET /auth/logout` — Registro, inicio de sesión (con límite de intentos) y cierre de sesión.
 - `GET /admin` — Panel principal administrativo con KPIs y actividad reciente.

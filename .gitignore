@@ -6,3 +6,4 @@
 !/public/uploads/propiedades/.gitkeep
 storage/recorridos/*
 !storage/recorridos/.gitkeep
+storage/ratelimit/*

@@ -1782,6 +1782,17 @@ async function sendMessage() {
         if (typingDiv.parentNode) typingDiv.remove();
 
         if (!response.ok) {
+            if (response.status === 429) {
+                let retry = 0;
+                try {
+                    const data = await response.json();
+                    retry = Number(data.retry_after) || 0;
+                } catch (e) { /* respuesta no JSON */ }
+                throw new Error('RATE_LIMIT:' + retry);
+            }
+            if (response.status === 403) {
+                throw new Error('CSRF');
+            }
             throw new Error('HTTP ' + response.status);
         }
 
@@ -1858,7 +1869,17 @@ async function sendMessage() {
         if (typingDiv.parentNode) typingDiv.remove();
         const botDiv = document.createElement('div');
         botDiv.className = 'message';
-        botDiv.textContent = 'No pude conectar con el asistente en este momento. Puedes revisar las fichas del catálogo o escribirnos desde la sección Asesor.';
+        const reason = String(error && error.message ? error.message : '');
+        if (reason.indexOf('RATE_LIMIT:') === 0) {
+            const seconds = reason.split(':')[1];
+            botDiv.textContent = seconds && seconds !== '0'
+                ? 'Vas muy rápido. Espera ' + seconds + ' segundos y vuelve a intentarlo.'
+                : 'Vas muy rápido. Espera un momento y vuelve a intentarlo.';
+        } else if (reason === 'CSRF') {
+            botDiv.textContent = 'Tu sesión expiró. Recarga la página y vuelve a intentarlo.';
+        } else {
+            botDiv.textContent = 'No pude conectar con el asistente en este momento. Puedes revisar las fichas del catálogo o escribirnos desde la sección Asesor.';
+        }
         messages.appendChild(botDiv);
         messages.scrollTop = messages.scrollHeight;
     }
